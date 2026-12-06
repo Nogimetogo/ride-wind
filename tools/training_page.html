@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>トレーニング記録（消費） | Ride × Wind</title>
+__HEAD__
+<style>
+#chW{background:var(--surface);box-shadow:var(--shadow);padding:18px 18px 10px;margin:8px 0 12px}
+svg{display:block;width:100%;height:auto;overflow:visible} svg text{fill:var(--muted);font-size:10.5px;font-family:var(--sans)}
+td.l,th.l{text-align:left} td.l a{text-decoration:none;font-weight:500}
+.seg{display:flex;gap:0;margin:24px 0 8px} .seg button{font-size:12px;padding:5px 14px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+</style></head><body class="viz-root">
+__HEADER__
+<main class="page">
+<p class="back"><a href="../">← All rides</a></p>
+<p class="eyebrow">Training log</p>
+<h1>トレーニング記録（消費）</h1>
+<p class="lead">ライドごとの推定消費（パワーメーターなしの物理モデルによる推定出力 × 走行時間）を週・月で集計しています。食事・補給の記録と突き合わせるための数値は <a href="energy.csv">energy.csv</a> / <a href="energy.json">energy.json</a> にあります。</p>
+<div class="kpi" id="kpi"></div>
+<div class="seg" role="group" aria-label="集計単位"><button data-u="week" aria-pressed="true">週</button><button data-u="month" aria-pressed="false">月</button></div>
+<div id="chW"></div>
+<p class="legend">棒: 推定消費 kcal（左軸）　<span style="color:var(--accent)">●</span> 走行時間（右軸）</p>
+<h2>月ごとの合計</h2>
+<div class="tw"><table id="mon"></table></div>
+<h2>ライド一覧</h2>
+<div class="tw"><table id="list"></table></div>
+<p class="note">推定消費 kcal は「機械的仕事 kJ ≒ 消費 kcal」（体の効率約24%）の概算です。推定出力は風・勾配・速度から計算しており、信号待ちの加速や路面などは入っていないので、実際より少なめに出やすい値です。走行時間は 2 m/s 以上で動いていた時間です。</p>
+</main>
+__FOOTER__
+<script>
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const hm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+const monday = s => { const d = new Date(s.slice(0, 10) + "T00:00:00"); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function group(u) {
+  const m = new Map();
+  D.forEach(r => { const k = u === "week" ? ymd(monday(r.day)) : r.day.slice(0, 7); const g = m.get(k) || { k, kcal: 0, min: 0, km: 0, n: 0 }; g.kcal += r.kcal; g.min += r.moving_min; g.km += r.km; g.n++; m.set(k, g); });
+  // 空の週・月も並べる
+  const keys = [...m.keys()].sort(), out = []; if (!keys.length) return out;
+  if (u === "week") { for (let d = new Date(keys[0] + "T00:00:00"); ymd(d) <= keys.at(-1); d.setDate(d.getDate() + 7)) out.push(m.get(ymd(d)) || { k: ymd(d), kcal: 0, min: 0, km: 0, n: 0 }); }
+  else { let [y, mo] = keys[0].split("-").map(Number); for (;;) { const k = `${y}-${String(mo).padStart(2, "0")}`; out.push(m.get(k) || { k, kcal: 0, min: 0, km: 0, n: 0 }); if (k >= keys.at(-1)) break; mo++; if (mo > 12) { mo = 1; y++; } } }
+  return out;
+}
+function chart(u) {
+  const G = group(u), W = 900, H = 240, L = 46, R = 40, T = 12, B = 28;
+  const kmax = Math.max(...G.map(g => g.kcal)) * 1.1 || 1, mmax = Math.max(...G.map(g => g.min)) * 1.1 || 1, bw = (W - L - R) / G.length;
+  const Y = v => T + (1 - v / kmax) * (H - T - B), Ym = v => T + (1 - v / mmax) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="推定消費の推移">`;
+  [0, .5, 1].forEach(f => { const v = kmax / 1.1 * f; s += `<line x1=${L} x2=${W - R} y1=${Y(v)} y2=${Y(v)} stroke="#ebe8e3"/><text x=${L - 6} y=${Y(v) + 4} text-anchor="end">${Math.round(v / 100) * 100}</text>`; });
+  G.forEach((g, i) => { const x = L + i * bw; s += `<rect x=${(x + bw * .15).toFixed(1)} width=${(bw * .7).toFixed(1)} y=${Y(g.kcal).toFixed(1)} height=${(H - B - Y(g.kcal)).toFixed(1)} fill="#202020" opacity=".8"><title>${g.k}${u === "week" ? " の週" : ""}: ${g.kcal} kcal・${hm(g.min)}・${g.km.toFixed(0)} km・${g.n} 本</title></rect>`;
+    if (g.min) s += `<circle cx=${(x + bw / 2).toFixed(1)} cy=${Ym(g.min).toFixed(1)} r=3 fill="#a8835a"/>`;
+    const step = Math.ceil(G.length / 12); if (i % step === 0) s += `<text x=${(x + bw / 2).toFixed(1)} y=${H - 8} text-anchor="middle">${u === "week" ? g.k.slice(5).replace("-", "/") : g.k.slice(2).replace("-", "/")}</text>`; });
+  s += `<text x=${W - R + 6} y=${Ym(mmax / 1.1) + 4}>${hm(Math.round(mmax / 1.1))}</text><text x=${L - 6} y=${T - 2} text-anchor="end">kcal</text>`;
+  $("chW").innerHTML = s + "</svg>";
+}
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); chart(b.dataset.u); });
+chart("week");
+const last28 = D.filter(r => (Date.now() - new Date(r.day.slice(0, 10) + "T00:00:00")) / 864e5 <= 28);
+const sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
+$("kpi").innerHTML = [
+  ["記録したライド", D.length + " 本", `${D[0].day.slice(0, 10)} 〜 ${D.at(-1).day.slice(0, 10)}`],
+  ["合計推定消費", sum(D, "kcal").toLocaleString() + " kcal", `走行 ${hm(sum(D, "moving_min"))}・${Math.round(sum(D, "km")).toLocaleString()} km`],
+  ["直近4週", sum(last28, "kcal").toLocaleString() + " kcal", `${last28.length} 本・走行 ${hm(sum(last28, "moving_min"))}`],
+  ["直近のライド", D.at(-1).kcal.toLocaleString() + " kcal", `${D.at(-1).day.slice(0, 10)}・推定平均 ${D.at(-1).power} W`],
+].map(([k, v, s]) => `<div>${k}<b>${v}</b>${s}</div>`).join("");
+$("mon").innerHTML = "<tr><th class=l>月</th><th>本数</th><th>距離</th><th>走行時間</th><th>推定消費</th><th>1本あたり</th></tr>" +
+  group("month").filter(g => g.n).reverse().map(g => `<tr><td class=l>${g.k}</td><td>${g.n}</td><td>${g.km.toFixed(0)} km</td><td>${hm(g.min)}</td><td>${g.kcal.toLocaleString()} kcal</td><td>${Math.round(g.kcal / g.n).toLocaleString()} kcal</td></tr>`).join("");
+$("list").innerHTML = "<tr><th class=l>日付</th><th class=l>自転車</th><th>距離</th><th>走行時間</th><th>平均速度</th><th>推定平均出力</th><th>推定消費</th><th>ケイデンス</th><th>獲得標高</th></tr>" +
+  [...D].reverse().map(r => `<tr><td class=l><a href="../${r.day}/">${r.start}</a></td><td class=l>${r.bike.startsWith("PINARELLO") ? "PINARELLO F5" : "GIANT Escape RX"}</td><td>${r.km} km</td><td>${hm(r.moving_min)}</td><td>${r.kmh} km/h</td><td>${r.power} W</td><td>${r.kcal.toLocaleString()} kcal</td><td>${r.cad ?? "—"}</td><td>${r.gain_m} m</td></tr>`).join("");
+</script>
+</body></html>

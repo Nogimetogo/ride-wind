@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出発前カード | Ride × Wind</title>
+__HEAD__
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:20px;align-items:end;margin:28px 0 8px;padding:16px 20px;background:var(--surface);box-shadow:var(--shadow)}
+.controls label{display:flex;flex-direction:column;font-size:11.5px;letter-spacing:.04em;color:var(--muted);gap:6px}
+.controls input{font-size:14px;padding:6px 8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:9em}
+.controls input[type=datetime-local]{width:auto}
+.controls button{font-size:13px;padding:7px 16px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+#status{font-size:12.5px;color:var(--muted);min-height:1.6em;margin:6px 0 0}
+#chart{background:var(--surface);box-shadow:var(--shadow);padding:18px 18px 10px;margin:8px 0 12px}
+svg{display:block;width:100%;height:auto;overflow:visible} svg text{fill:var(--muted);font-size:10.5px;font-family:var(--sans)}
+.head{color:var(--head)} .tail{color:var(--tail)}
+td.l,th.l{text-align:left}
+.card-bryton{background:var(--surface);box-shadow:var(--shadow);padding:18px 22px;font-size:13.5px}
+.card-bryton ol,.card-bryton ul{margin:6px 0 12px;padding-left:1.4em}
+.card-bryton li{margin:2px 0}
+</style></head><body class="viz-root">
+__HEADER__
+<main class="page">
+<p class="back"><a href="../">← All rides</a></p>
+<p class="eyebrow">Pre-ride plan</p>
+<h1>出発前カード</h1>
+<p class="lead" id="lead"></p>
+<div class="controls">
+ <label>出発日時<input type="datetime-local" id="dep"></label>
+ <label>平均出力（推定 W）<input type="number" id="pw" min="40" max="300" step="5"></label>
+ <label>休憩・停車（分）<input type="number" id="stop" min="0" max="300" step="5"></label>
+ <label>糖質の目安（g/時）<input type="number" id="carb" min="0" max="120" step="5" value="40"></label>
+ <label>補給間隔（分）<input type="number" id="every" min="15" max="90" step="5" value="30"></label>
+ <label>最初の補給（分後）<input type="number" id="first" min="10" max="120" step="5" value="40"></label>
+ <button id="go">計算する</button>
+</div>
+<p id="status"></p>
+
+<div class="kpi" id="kpi"></div>
+
+<h2>往路・復路</h2>
+<div class="tw"><table id="legs"></table></div>
+
+<h2>区間ごとの向かい風と予想速度</h2>
+<div id="chart"></div>
+<p class="legend"><span class="head">■</span> 向かい風 <span class="tail">■</span> 追い風（自転車の高さ換算）　─ 予想速度　▼ 補給</p>
+
+<h2>補給タイミング</h2>
+<div class="tw"><table id="fuel"></table></div>
+<p class="note" id="fuelnote"></p>
+
+<h2>Bryton Rider 650 に入れるもの</h2>
+<div class="card-bryton" id="bryton"></div>
+
+<p class="note" id="method"></p>
+</main>
+__FOOTER__
+<script>
+const CFG = __CFG__;
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dur = s => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}時間${pad(m % 60)}分`; };
+const B = CFG.bike, G = 9.81, HF = 0.65;
+
+$("lead").textContent = `${CFG.course}（約${CFG.total_km} km、折り返し ${CFG.turn_km} km）を、指定した出力で走ったときの風・到着時刻・消費の見込みと補給タイミングを出します。風は気象庁モデルの予報（Open-Meteo）を出発日時に合わせて取得します。`;
+$("pw").value = CFG.power; $("stop").value = CFG.stop_min;
+(() => { const d = new Date(); d.setMinutes(0, 0, 0); if (d.getHours() >= 10) d.setDate(d.getDate() + 1); d.setHours(10);
+  $("dep").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T10:00`; })();
+
+function power(v, w, gr) { const r = v + w; return 0.5 * B.rho * B.cda * r * Math.abs(r) * v + B.crr * B.mass * G * v + B.mass * G * gr * v; }
+function speed(P, w, gr) { let a = 0.5, b = 25; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (power(m, w, gr) < P) a = m; else b = m; } return (a + b) / 2; }
+
+// 風の取得地点: 位置のある往路区間から約10kmおき
+const segs = CFG.segs;
+const pts = []; let lastKm = -99;
+segs.forEach(s => { if (s.leg === "out" && s.lat != null && s.km - lastKm >= 10) { pts.push([s.lat, s.lon]); lastKm = s.km; } });
+segs.forEach(s => { if (s.lat != null) { let bi = 0, bd = 1e9; pts.forEach((p, i) => { const d = (p[0] - s.lat) ** 2 + ((p[1] - s.lon) * 0.81) ** 2; if (d < bd) { bd = d; bi = i; } }); s.pt = bi; } });
+for (let i = 0; i < segs.length; i++) if (segs[i].pt == null) {   // 位置を伏せた区間は最も近い区間の地点を使う
+  for (let k = 1; k < segs.length; k++) { const c = segs[i - k] || {}, d = segs[i + k] || {}; if (c.pt != null && !c.hidden) { segs[i].pt = c.pt; break; } if (d.pt != null && !d.hidden) { segs[i].pt = d.pt; break; } }
+  segs[i].hidden = true;
+}
+
+let WIND = null, windKey = "";
+async function getWind(dep) {
+  const d0 = new Date(dep), d1 = new Date(dep.getTime() + 12 * 3600e3);
+  const ds = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const key = ds(d0) + ds(d1);
+  if (WIND && windKey === key) return WIND;
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=" + pts.map(p => p[0]).join(",") + "&longitude=" + pts.map(p => p[1]).join(",") +
+    "&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo&models=jma_seamless&start_date=" + ds(d0) + "&end_date=" + ds(d1);
+  const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status);
+  let j = await r.json(); if (!Array.isArray(j)) j = [j];
+  WIND = j.map(o => ({ t: o.hourly.time.map(s => new Date(s + ":00+09:00").getTime()), ws: o.hourly.wind_speed_10m, wd: o.hourly.wind_direction_10m }));
+  windKey = key; return WIND;
+}
+function windAt(pi, t) {   // u/v で時間補間。返り値 [風速, 風向(吹いてくる方位)]
+  if (!WIND) return [0, 0];
+  const w = WIND[pi], i = w.t.findIndex(x => x > t);
+  const uv = k => { const s = w.ws[k], d = w.wd[k] * Math.PI / 180; return s == null ? null : [-s * Math.sin(d), -s * Math.cos(d)]; };
+  let a, b, f;
+  if (i <= 0) { a = b = uv(i < 0 ? w.t.length - 1 : 0); f = 0; } else { a = uv(i - 1); b = uv(i); f = (t - w.t[i - 1]) / (w.t[i] - w.t[i - 1]); }
+  if (!a || !b) return [0, 0];
+  const u = a[0] + (b[0] - a[0]) * f, v = a[1] + (b[1] - a[1]) * f;
+  return [Math.hypot(u, v), (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360];
+}
+
+function simulate(dep, P, stopMin) {
+  const totalLen = segs.reduce((s, x) => s + x.len, 0), stopPerM = stopMin * 60 / totalLen;
+  let t = dep.getTime(), mov = 0, work = 0, movCalm = 0; const rows = [];
+  segs.forEach(s => {
+    const [ws, wd] = windAt(s.pt, t);
+    const hw = ws * Math.cos((wd - s.brg) * Math.PI / 180) * HF;
+    const v = speed(P, hw, s.gr), vc = speed(P, 0, s.gr), dt = s.len / v;
+    rows.push({ ...s, t0: t, ws, hw, v, dt });
+    mov += dt; movCalm += s.len / vc; work += P * dt; t += (dt + s.len * stopPerM) * 1000;
+  });
+  return { rows, mov, movCalm, work, end: t };
+}
+
+const DIRS = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
+async function run() {
+  const dep = new Date($("dep").value), P = +$("pw").value, stopMin = +$("stop").value;
+  const carb = +$("carb").value, every = +$("every").value, first = +$("first").value;
+  $("status").textContent = "風予報を取得中…";
+  let windOk = true;
+  try { await getWind(dep); $("status").textContent = `風予報: Open-Meteo（気象庁モデル）、${pts.length}地点。取得 ${hm(new Date())}`; }
+  catch (e) { WIND = null; windOk = false; $("status").textContent = "風予報を取得できなかったので無風で計算しました（" + e.message + "）。予報は数日先までです。"; }
+  const sim = simulate(dep, P, stopMin), R = sim.rows;
+  const legs = ["out", "back"].map(L => { const rs = R.filter(r => r.leg === L); const len = rs.reduce((s, r) => s + r.len, 0), dt = rs.reduce((s, r) => s + r.dt, 0);
+    const hw = rs.reduce((s, r) => s + r.hw * r.len, 0) / len, ws = rs.reduce((s, r) => s + r.ws * r.len, 0) / len;
+    const calm = rs.reduce((s, r) => s + r.len / speed(P, 0, r.gr), 0); return { L, len, dt, hw, ws, calm, t0: rs[0].t0 }; });
+  const kcal = sim.work / 1000;            // 機械的仕事 kJ ≒ 消費 kcal（体の効率 約24%）
+  const total = (sim.end - dep.getTime()) / 1000;
+  const carbTotal = carb * total / 3600;
+  // 風向の代表（往路の中間地点・出発時刻）
+  const mid = R[Math.floor(R.length / 4)], [ws0, wd0] = windAt(mid.pt, mid.t0);
+  $("kpi").innerHTML = [
+    ["到着見込み", hm(new Date(sim.end)), `走行 ${dur(sim.mov)}＋停車 ${stopMin}分`],
+    ["平均速度（走行中）", (CFG.total_km / (sim.mov / 3600)).toFixed(1) + " km/h", `無風なら ${(CFG.total_km / (sim.movCalm / 3600)).toFixed(1)} km/h`],
+    ["風の影響", ((sim.mov - sim.movCalm) / 60 >= 0 ? "+" : "") + ((sim.mov - sim.movCalm) / 60).toFixed(1) + " 分", "無風の場合との走行時間の差"],
+    ["推定消費", Math.round(kcal / 10) * 10 + " kcal", `平均 ${P} W × 走行時間`],
+    ["補給する糖質の目安", Math.round(carbTotal / 5) * 5 + " g", `${carb} g/時 × ${dur(total)}`],
+    ["風（往路中盤・出発頃）", windOk ? `${DIRS[Math.round(wd0 / 22.5) % 16]} ${ws0.toFixed(1)} m/s` : "—", "地上10mの予報"],
+  ].map(([k, v, s]) => `<div>${k}<b>${v}</b>${s}</div>`).join("");
+  $("legs").innerHTML = "<tr><th class=l></th><th>通過開始</th><th>距離</th><th>平均風速</th><th>向かい風成分</th><th>走行時間</th><th>無風との差</th><th>予想速度</th></tr>" +
+    legs.map(g => `<tr><td class=l>${g.L === "out" ? "往路" : "復路"}</td><td>${hm(new Date(g.t0))}</td><td>${(g.len / 1000).toFixed(1)} km</td><td>${g.ws.toFixed(1)} m/s</td>` +
+      `<td class="${g.hw > 0.1 ? "head" : g.hw < -0.1 ? "tail" : ""}">${g.hw > 0 ? "+" : ""}${g.hw.toFixed(1)} m/s</td><td>${dur(g.dt)}</td><td>${((g.dt - g.calm) / 60 >= 0 ? "+" : "")}${((g.dt - g.calm) / 60).toFixed(1)} 分</td><td>${(g.len / g.dt * 3.6).toFixed(1)} km/h</td></tr>`).join("");
+  // 補給タイミング（出発からの経過時間で）
+  const feeds = []; const per = carb * every / 60;
+  for (let m = first; m * 60 < total - 15 * 60; m += every) {
+    const tt = dep.getTime() + m * 60e3; let r = R.find(x => x.t0 > tt) || R[R.length - 1]; const idx = Math.max(0, R.indexOf(r) - 1); r = R[idx];
+    feeds.push({ m, t: tt, km: r.km, leg: r.leg });
+  }
+  $("fuel").innerHTML = "<tr><th class=l>#</th><th>時刻</th><th>出発から</th><th>位置（目安）</th><th>糖質</th></tr>" +
+    feeds.map((f, i) => `<tr><td class=l>${i + 1}</td><td>${hm(new Date(f.t))}</td><td>${f.m} 分</td><td>${f.leg === "out" ? "往路" : "復路"} ${Math.round(f.km)} km 付近</td><td>${Math.round(per)} g</td></tr>`).join("");
+  $("fuelnote").textContent = `糖質 ${Math.round(per)} g の例: エナジージェル1本（約20〜30g）、ミニ羊羹1本（約20g）、おにぎり1個（約40g）。水分は1時間に500ml前後をこまめに。数値は製品で異なるので袋の表示を見てください。`;
+  drawChart(R, feeds);
+  // Bryton
+  const nSteps = feeds.length;
+  $("bryton").innerHTML = `
+<h3 style="margin-top:0">1. データページ（Ajuste de Bici → プロファイル → Página de Datos）</h3>
+<ul><li>ページ1（走行中ずっと）: 速度・ケイデンス・走行時間・距離・現在時刻</li>
+<li>ページ2（ペース確認）: 平均速度・平均ケイデンス・カロリー・勾配・残り距離（ルート使用時）</li>
+<li>ページ3（補給）: ワークアウトの「ステップ残り時間」・カロリー・経過時間（停車含む）</li></ul>
+<h3>2. 補給の合図（Bryton Active アプリ → コース → ワークアウトプラン）</h3>
+<p>Rider 650 には時間ごとのアラームが見当たらないので、ワークアウトの「ステップ切り替え」を補給の合図に使います（切り替え時に画面と音で知らせます）。ターゲットは付けないか、ケイデンス 75〜95 rpm にしておきます。</p>
+<ol><li>ステップ1「補給まで」${first} 分</li>${nSteps > 1 ? `<li>ステップ2〜${nSteps}「補給まで」${every} 分 × ${nSteps - 1} 回（リピート）</li>` : ""}<li>最後「クールダウン」残り時間</li></ol>
+<p>プランは7日先まで同期されます。走る日の朝にアプリで当日に入れてください。</p>
+<h3>3. ルートの補給ポイント（任意）</h3>
+<p>ルートを使う場合は、PDI（地点）に「補給」として次の距離を登録すると「次の地点までの距離」で残りが見えます: ${feeds.map(f => Math.round(f.km) + " km").join("、") || "—"}。</p>`;
+  $("method").textContent = `計算方法: 過去の同コースの記録から1km区間の進行方位と勾配を取り、風予報を各区間の通過時刻に合わせて補間し、向かい風成分（×${HF} 自転車の高さ換算）と出力 ${P} W から速度を解いています。総重量 ${B.mass} kg・CdA ${B.cda}・Crr ${B.crr}（${B.name}）。平均出力の初期値は今の自転車での同コース ${CFG.n_rides} 本の推定平均の中央値、停車時間の初期値も同じライドの中央値です。消費kcalは「機械的仕事 kJ ≒ kcal」（体の効率約24%）の概算です。停車時間は距離に比例して配分しています。`;
+}
+
+function drawChart(R, feeds) {
+  const W = 900, H = 260, L = 34, Rm = 40, T = 14, Bm = 26, x0 = R[0].km, x1 = R[R.length - 1].km + 1;
+  const X = k => L + (k - x0) / (x1 - x0) * (W - L - Rm);
+  const hmax = Math.max(2, ...R.map(r => Math.abs(r.hw))), vmin = Math.min(...R.map(r => r.v * 3.6)) - 2, vmax = Math.max(...R.map(r => r.v * 3.6)) + 2;
+  const mid = T + (H - T - Bm) / 2, Yh = h => mid - h / hmax * (H - T - Bm) / 2, Yv = v => T + (vmax - v) / (vmax - vmin) * (H - T - Bm);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="区間ごとの向かい風と予想速度">`;
+  s += `<line x1=${L} x2=${W - Rm} y1=${mid} y2=${mid} stroke="#e1ded8"/>`;
+  R.forEach(r => { const y = Yh(r.hw); s += `<rect x=${X(r.km).toFixed(1)} width=${Math.max(1, X(r.km + r.len / 1000) - X(r.km) - 1).toFixed(1)} y=${Math.min(y, mid).toFixed(1)} height=${Math.abs(y - mid).toFixed(1)} fill="${r.hw > 0 ? "#b4493b" : "#3e7a69"}" opacity=".75"><title>${r.km.toFixed(0)} km: 向かい風 ${r.hw.toFixed(1)} m/s・${(r.v * 3.6).toFixed(1)} km/h</title></rect>`; });
+  s += `<polyline fill="none" stroke="#202020" stroke-width="1.4" points="${R.map(r => `${X(r.km + 0.5).toFixed(1)},${Yv(r.v * 3.6).toFixed(1)}`).join(" ")}"/>`;
+  const tx = X(CFG.turn_km); s += `<line x1=${tx} x2=${tx} y1=${T} y2=${H - Bm} stroke="#a9a59e" stroke-dasharray="3 3"/><text x=${tx + 4} y=${T + 8}>折り返し</text>`;
+  feeds.forEach(f => s += `<text x=${X(f.km)} y=${H - Bm + 2} text-anchor="middle" style="fill:#a8835a;font-size:11px">▼</text>`);
+  for (let k = 0; k <= x1; k += 10) s += `<text x=${X(k)} y=${H - 6} text-anchor="middle">${k}km</text>`;
+  s += `<text x=${L - 6} y=${Yh(hmax) + 4} text-anchor="end">+${hmax.toFixed(0)}</text><text x=${L - 6} y=${Yh(-hmax) + 4} text-anchor="end">−${hmax.toFixed(0)}</text><text x=${L - 6} y=${mid + 4} text-anchor="end">0</text>`;
+  s += `<text x=${W - Rm + 6} y=${Yv(vmax) + 8}>${vmax.toFixed(0)}</text><text x=${W - Rm + 6} y=${Yv(vmin)}>${vmin.toFixed(0)} km/h</text>`;
+  $("chart").innerHTML = s + "</svg>";
+}
+$("go").onclick = run;
+["pw", "stop", "carb", "every", "first"].forEach(id => $(id).addEventListener("change", run));
+$("dep").addEventListener("change", run);
+run();
+</script>
+</body></html>

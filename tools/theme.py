@@ -6,7 +6,7 @@ import os, shutil
 
 SITE = "Ride × Wind"
 TAGLINE = ("Ride | Wind | Data", "Cycling logs by Nogime togo")
-NAV = [("Rides", ""), ("Compare", "compare/"), ("Splits", "course-hamura/"), ("Portfolio", "https://nogimetogo.com/")]
+NAV = [("Rides", ""), ("Compare", "compare/"), ("Splits", "course-hamura/"), ("Plan", "plan/"), ("Training", "training/"), ("Portfolio", "https://nogimetogo.com/")]
 CSS_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site.css")
 
 # matplotlib / ページ内チャートで使う色（site.css の変数と同じ値）
