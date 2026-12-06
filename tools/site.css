@@ -17,7 +17,7 @@ img{max-width:100%;display:block}
 code{font:13px/1.6 Menlo,Consolas,monospace;background:var(--surface-2);padding:2px 6px}
 
 /* ---- header ---- */
-.site-header{position:sticky;top:0;z-index:1000;background:rgba(247,247,245,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.site-header{position:sticky;top:0;z-index:2000;background:rgba(247,247,245,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .site-header .inner{max-width:1120px;margin:auto;padding:12px 40px;display:flex;align-items:center;gap:24px}
 .brand{font-size:30px;font-weight:500;line-height:1.1;text-decoration:none;white-space:nowrap;color:var(--ink)}
 .brand:hover{color:var(--ink)}
