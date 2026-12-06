@@ -25,5 +25,12 @@ for d in "$SRC"/docs/course-*/; do
   [ -d "$d" ] || continue
   mkdir -p "$OUT/docs/$(basename "$d")"; cp "$d"/index.html "$d"/splits.csv "$d"/splits.json "$OUT/docs/$(basename "$d")/"
 done
+# 出発前カード（最新の羽村往復の記録からコース形状を作る。位置はプライバシーゾーンを除く）と、消費側の集計
+if [ -f "$OUT/docs/course-hamura/splits.json" ]; then
+  PDAY="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['rides'][-1]['day'][:10])" "$OUT/docs/course-hamura/splits.json")"
+  ZARG=(); [ -f "$SRC/private/zones.csv" ] && ZARG=(--zones "$SRC/private/zones.csv")
+  python3 "$OUT/tools/plan_page.py" "$SRC/data/$PDAY/ride.csv" "$OUT/docs/plan" --radius "$R" --docs "$OUT/docs" "${ZARG[@]}"
+fi
+python3 "$OUT/tools/training_page.py" "$OUT/docs"
 touch "$OUT/docs/.nojekyll"
 python3 "$OUT/tools/make_index.py" "$OUT/docs"
