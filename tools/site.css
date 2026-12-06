@@ -1,0 +1,136 @@
+/* Ride × Wind 共通スタイル（nogimetogo.com のトーンに合わせたモノトーン基調）
+   全ページが docs/assets/site.css として読み込む。元ファイルは tools/site.css。 */
+:root{
+  --bg:#f7f7f5; --ink:#202020; --muted:#77736d; --faint:#a9a59e; --line:#e1ded8;
+  --surface:#ffffff; --surface-2:#efeee9; --dark:#1b1b1a;
+  --head:#b4493b; --tail:#3e7a69; --calm:#9a968f; --series:#202020; --accent:#a8835a;
+  --shadow:0 12px 32px rgba(20,18,15,.10);
+  --sans:"Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic",YuGothic,"Noto Sans JP",sans-serif;
+  --serif:Georgia,"Times New Roman","Hiragino Mincho ProN","Yu Mincho",serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 var(--sans);letter-spacing:.01em}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px;transition:color .2s,text-decoration-color .2s}
+a:hover{color:var(--muted);text-decoration-color:var(--muted)}
+img{max-width:100%;display:block}
+code{font:13px/1.6 Menlo,Consolas,monospace;background:var(--surface-2);padding:2px 6px}
+
+/* ---- header ---- */
+.site-header{position:sticky;top:0;z-index:1000;background:rgba(247,247,245,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.site-header .inner{max-width:1120px;margin:auto;padding:12px 40px;display:flex;align-items:center;gap:24px}
+.brand{font-size:30px;font-weight:500;line-height:1.1;text-decoration:none;white-space:nowrap;color:var(--ink)}
+.brand:hover{color:var(--ink)}
+.brand-tagline{margin:0;font:15px/1.25 var(--serif);color:var(--muted)}
+.site-nav{margin-left:auto;display:flex;gap:30px}
+.site-nav a{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+.site-nav a:hover,.site-nav a[aria-current]{color:var(--ink)}
+.site-nav a[aria-current]{border-bottom:1px solid var(--ink);padding-bottom:2px}
+
+/* ---- layout ---- */
+main.page{max-width:1120px;margin:auto;padding:56px 40px 40px}
+.eyebrow{font:italic 15px/1.4 var(--serif);color:var(--muted);margin:0 0 6px}
+h1{font-size:32px;font-weight:400;line-height:1.35;margin:0 0 14px;letter-spacing:.02em}
+h2{font-size:15px;font-weight:500;letter-spacing:.06em;margin:64px 0 18px;padding-top:18px;border-top:1px solid var(--line)}
+h3{font-size:14px;font-weight:500;margin:28px 0 10px}
+p{margin:0 0 14px}
+.lead{color:var(--muted);max-width:52em}
+.note,.legend{font-size:12.5px;line-height:1.75;color:var(--muted)}
+.back{font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 28px}
+.back a{text-decoration:none;color:var(--muted)} .back a:hover{color:var(--ink)}
+.cta{display:inline-block;margin:6px 0 4px;padding:11px 22px;background:var(--ink);color:#fff;text-decoration:none;font-size:12px;letter-spacing:.1em}
+.cta:hover{background:#444;color:#fff}
+.figure{background:var(--surface);box-shadow:var(--shadow);padding:18px;margin:8px 0 14px}
+
+/* ---- KPI tiles ---- */
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;margin:28px 0}
+.kpi>div{background:var(--surface);box-shadow:var(--shadow);padding:16px 18px 14px;font-size:11.5px;line-height:1.6;color:var(--muted);letter-spacing:.04em}
+.kpi b{display:block;margin:4px 0 2px;font-size:25px;font-weight:300;letter-spacing:0;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.3}
+
+/* ---- tables ---- */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;background:var(--surface);box-shadow:var(--shadow)}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:400;font-size:11.5px;letter-spacing:.05em;color:var(--muted)}
+td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#faf9f7}
+
+/* ---- forms ---- */
+select,button,input{font:inherit}
+select{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:0;background:var(--surface);color:var(--ink)}
+input[type=range]{accent-color:var(--ink)}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;background:var(--surface);box-shadow:var(--shadow);padding:20px;font-size:13px}
+.panel b.big{display:block;font-size:24px;font-weight:300;font-variant-numeric:tabular-nums}
+
+/* ---- map ---- */
+.map{height:480px;background:var(--surface-2);box-shadow:var(--shadow)}
+.leaflet-tile-pane{filter:grayscale(1) contrast(1.02) brightness(1.02)}
+.leaflet-container{font-family:var(--sans)}
+.sw{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:baseline}
+
+/* ---- top page ---- */
+.hero{position:relative;height:min(62vh,560px);min-height:360px;background:var(--dark);overflow:hidden;color:#f5f3ed}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .copy{position:absolute;left:0;right:0;bottom:0;max-width:1120px;margin:auto;padding:0 40px 48px}
+.hero h1{font-size:44px;font-weight:300;letter-spacing:.04em;margin:0 0 8px;color:#f5f3ed}
+.hero p{margin:0;font:17px/1.6 var(--serif);color:#c9c5bd}
+.hero .scroll{position:absolute;right:40px;bottom:48px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a9a59e}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:40px 44px;margin:28px 0}
+.card{display:block;text-decoration:none;color:var(--ink);background:var(--surface);box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(20,18,15,.16);color:var(--ink)}
+.card .ph{position:relative;aspect-ratio:5/6;background:#55534f;overflow:hidden;color:#f5f3ed}
+.card .ph::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 2px,transparent 2px 14px),linear-gradient(160deg,#6d6a65,#3a3936)}
+.card .ph.t2::before{background:repeating-linear-gradient(0deg,rgba(255,255,255,.09) 0 1px,transparent 1px 9px),linear-gradient(200deg,#77736d,#363532)}
+.card .ph.t3::before{background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 1px,transparent 1px 11px),linear-gradient(180deg,#5f5c58,#2f2e2c)}
+.card .ph .cap{position:absolute;left:0;right:0;bottom:22px;padding:0 18px;text-align:center;font-size:12.5px;line-height:1.7;letter-spacing:.04em}
+.card .ph .num{position:absolute;left:18px;top:14px;font:italic 14px var(--serif);color:#d8d4cc}
+.ride{padding:20px 20px 16px}
+.ride .d{font-size:26px;font-weight:300;letter-spacing:.02em;line-height:1.2}
+.ride .t{font:italic 13px/1.5 var(--serif);color:var(--muted);margin:2px 0 14px}
+.ride dl{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0;border-top:1px solid var(--line);padding-top:12px}
+.ride dt{font-size:10.5px;letter-spacing:.06em;color:var(--muted)}
+.ride dd{margin:0;font-size:15px;font-variant-numeric:tabular-nums}
+.ride .bar{height:2px;background:var(--line);margin-top:14px;position:relative}
+.ride .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+
+/* ---- footer ---- */
+.site-footer{max-width:1120px;margin:auto;padding:40px 40px 32px;display:flex;justify-content:space-between;gap:16px;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.site-footer a{color:var(--muted)}
+
+/* ---- course page (SVG チャートの変数) ---- */
+.viz-root{color-scheme:light;--surface-1:var(--surface);--text-primary:var(--ink);--text-secondary:var(--muted);--grid:#ebe8e3;--axis:#bdb9b2;
+  --s1:var(--series);--s2:var(--accent);--neutral:#c4c0b9;--faster:#3f6f8f;--slower:var(--head)}
+
+@media (max-width:760px){
+  .site-header .inner{padding:10px 18px;flex-wrap:wrap;gap:4px 16px}
+  .brand{font-size:24px} .brand-tagline{font-size:13px}
+  .site-nav{margin-left:0;width:100%;gap:18px;overflow-x:auto}
+  main.page{padding:36px 18px 28px} h1{font-size:25px} .hero h1{font-size:32px}
+  .hero .copy{padding:0 18px 32px} .hero .scroll{display:none}
+  .site-footer{padding:28px 18px;flex-direction:column}
+  .cards{gap:24px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- ライド一覧（ソートできるランキング表） ---- */
+table.rank th[data-k]{cursor:pointer;user-select:none;position:relative;padding-right:18px}
+table.rank th[data-k]:hover{color:var(--ink)}
+table.rank th[data-k]::after{content:"↕";position:absolute;right:5px;color:var(--line);font-size:10px}
+table.rank th[aria-sort=descending]{color:var(--ink)} table.rank th[aria-sort=descending]::after{content:"↓";color:var(--ink)}
+table.rank th[aria-sort=ascending]{color:var(--ink)} table.rank th[aria-sort=ascending]::after{content:"↑";color:var(--ink)}
+table.rank th:focus-visible{outline:1px solid var(--ink);outline-offset:-3px}
+table.rank td.on{background:#faf9f6;color:var(--ink);font-weight:500}
+table.rank .rk{width:2.6em;text-align:center;color:var(--faint);font:italic 13px var(--serif)}
+table.rank tr.top .rk{color:var(--ink)}
+table.rank td:nth-child(2) a{text-decoration:none;font-weight:500}
+table.rank a.wm{display:inline-block;margin-left:6px;padding:0 5px;font-size:10.5px;line-height:1.6;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-weight:400}
+table.rank a.wm:hover{border-color:var(--ink);color:var(--ink)}
+table.rank td:first-child,table.rank th:first-child{text-align:center}
+table.rank{font-size:12.5px}
+table.rank th,table.rank td{padding:9px 8px}
+table.rank td:nth-child(2),table.rank th:nth-child(2),table.rank td:last-child,table.rank th:last-child{text-align:left}
+table.rank th{vertical-align:bottom;line-height:1.35;white-space:nowrap}
+table.rank th small{display:block;font-size:10px;color:var(--faint);letter-spacing:.02em}
+table.rank th[data-k=n]{min-width:58px}
+main.page.wide{max-width:1280px}

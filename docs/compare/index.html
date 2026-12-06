@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>風の強い日のライド比較 × 向かい風</title>
-<style>body{font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;max-width:980px;margin:auto;padding:16px;color:#222}
-.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
-.kpi div{background:#f4f5f7;border-radius:8px;padding:10px} .kpi b{display:block;font-size:1.4em} img{max-width:100%}
-.note{font-size:.88em;color:#555} table{border-collapse:collapse;font-size:.9em} td,th{border-bottom:1px solid #ddd;padding:4px 8px;text-align:right}
-td:first-child,th:first-child{text-align:left}</style></head><body>
-<p><a href="../">← ライド一覧</a></p>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23202020%22/%3E%3Cpath d=%22M3 6h7M3 9h10M3 12h5%22 stroke=%22%23f7f7f5%22/%3E%3C/svg%3E">
+</head><body>
+<header class="site-header"><div class="inner"><a class="brand" href="../">Ride × Wind</a><p class="brand-tagline">Ride | Wind | Data<br>Cycling logs by Nogime togo</p><nav class="site-nav"><a href="../">Rides</a><a href="../compare/" aria-current="page">Compare</a><a href="../course-hamura/">Splits</a><a href="https://nogimetogo.com/">Portfolio</a></nav></div></header>
+<main class="page">
+<p class="back"><a href="../">← All rides</a></p>
+<p class="eyebrow">Comparison</p>
 <h1>風の強い日のライド比較 × 向かい風</h1>
-<p>12 本のライド・666 個の1km区間をまとめて、向かい風成分と速度の関係を調べました。
+<p class="lead">12 本のライド・666 個の1km区間をまとめて、向かい風成分と速度の関係を調べました。
 風は Open-Meteo Historical Forecast API（気象庁MSM）を通過時刻・地点に補間し、自転車の高さ補正 ×0.65 をかけています。</p>
 <div class="kpi">
 <div>向かい風 1 m/s あたり<b>-1.36 km/h</b>95%区間 -1.84 〜 -0.87</div>
@@ -17,15 +18,15 @@ td:first-child,th:first-child{text-align:left}</style></head><body>
 <div>前半/後半の差から<b>-1.10 km/h</b>per m/s</div></div>
 <h2>まとめ</h2><p>向かい風が 1 m/s 強まるごとに速度は約 1.4 km/h 落ちており、統計的にも 0 と区別できます。一定パワーを仮定した物理モデルの目安（2.0 km/h）と比べると、それより小さく、向かい風では踏力を上げて速度低下を抑えている可能性があります。</p>
 <h2>向かい風と速度（全ライドの1km区間）</h2>
-<img src="pooled_headwind_speed.png">
+<div class="figure" style="max-width:760px"><img src="pooled_headwind_speed.png" alt=""></div>
 <p class="note">ライドごとの調子・コースの違いを除くため、各区間の速度と向かい風を「そのライドの平均との差」にしてから
 重回帰（ライド固定効果）しています。区間内の勾配の影響も除去。95%区間はライド単位のクラスタ頑健標準誤差。
 物理モデルは 総重量80kg・CdA 0.32・Crr 0.005 と仮定した参考線です。</p>
-<h2>ライドごとの推定</h2><img src="per_ride_coef.png">
-<h2>前半・後半の比較</h2><img src="out_vs_back.png">
+<h2>ライドごとの推定</h2><div class="figure" style="max-width:760px"><img src="per_ride_coef.png" alt=""></div>
+<h2>前半・後半の比較</h2><div class="figure" style="max-width:760px"><img src="out_vs_back.png" alt=""></div>
 <p class="note">多くは同じ道の往復なので、前半と後半の差は道の条件がほぼ打ち消し合い、風の差が出やすい比較です（疲れによる後半の失速は含まれます）。</p>
 <h2>ライド一覧</h2>
-<table><tr><th>日付</th><th>開始</th><th>距離 km</th><th>平均 km/h</th><th>平均風速 m/s</th><th>最大</th><th>風向</th>
+<div class="tw"><table><tr><th>日付</th><th>開始</th><th>距離 km</th><th>平均 km/h</th><th>平均風速 m/s</th><th>最大</th><th>風向</th>
 <th>|向かい風| m/s</th><th>前半 km/h（向かい風）</th><th>後半 km/h（向かい風）</th><th>1 m/s あたり km/h</th></tr>
 <tr><td><a href="../2026-03-07/">2026-03-07</a></td><td>10:28</td><td>43.5</td><td>18.0</td><td>3.2</td><td>5.4</td><td>北</td><td>1.24</td><td>19.1（-0.90）</td><td>17.0（+1.02）</td><td>-0.70</td></tr>
 <tr><td><a href="../2026-11-29/">2026-11-29</a></td><td>07:22</td><td>42.2</td><td>21.8</td><td>2.9</td><td>3.2</td><td>北西</td><td>1.47</td><td>21.3（+1.41）</td><td>22.3（-1.10）</td><td>-0.80</td></tr>
@@ -38,7 +39,9 @@ td:first-child,th:first-child{text-align:left}</style></head><body>
 <tr><td><a href="../2026-10-03/">2026-10-03</a></td><td>10:03</td><td>37.1</td><td>19.5</td><td>2.0</td><td>2.7</td><td>北東</td><td>0.85</td><td>17.3（-0.02）</td><td>22.0（-0.14）</td><td>-0.53</td></tr>
 <tr><td><a href="../2026-10-04/">2026-10-04</a></td><td>10:43</td><td>22.0</td><td>19.9</td><td>1.9</td><td>2.0</td><td>北北東</td><td>0.75</td><td>21.1（-0.68）</td><td>18.9（+0.52）</td><td>-0.89</td></tr>
 <tr><td><a href="../2025-12-28/">2025-12-28</a></td><td>09:39</td><td>91.2</td><td>21.6</td><td>1.9</td><td>2.4</td><td>北北東</td><td>0.48</td><td>21.7（+0.34）</td><td>21.5（+0.05）</td><td>-0.58</td></tr>
-<tr><td><a href="../2026-12-05/">2026-12-05</a></td><td>10:08</td><td>93.0</td><td>23.6</td><td>0.8</td><td>1.2</td><td>東</td><td>0.39</td><td>24.1（-0.35）</td><td>23.2（+0.35）</td><td>-1.55</td></tr></table>
+<tr><td><a href="../2026-12-05/">2026-12-05</a></td><td>10:08</td><td>93.0</td><td>23.6</td><td>0.8</td><td>1.2</td><td>東</td><td>0.39</td><td>24.1（-0.35）</td><td>23.2（+0.35）</td><td>-1.55</td></tr></table></div>
 <p class="note">風速は地上10mの値（MSM、約5km格子・毎時）。都市部の局地的な強風や突風は表現されにくい点に注意。
 データ: <a href="rides.csv">rides.csv</a> / <a href="segments_1km.csv">segments_1km.csv</a> / <a href="summary.json">summary.json</a></p>
+</main>
+<footer class="site-footer"><span>風データ: Open-Meteo（気象庁MSM）／ 地図: OpenStreetMap・地理院タイル</span><span>Copyright 2026 Nogime togo</span></footer>
 </body></html>

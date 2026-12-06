@@ -146,7 +146,12 @@ def main():
             rows.append(dict(start=r["start_jst"], section=sec["label"], frm=sec["frm"], to=sec["to"], **s))
     pd.DataFrame(rows).to_csv(os.path.join(a.out, "splits.csv"), index=False)
     tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "course_page.html"), encoding="utf-8").read()
-    html = tpl.replace("__TITLE__", f"{course['name']} 区間タイム比較").replace("__DATA__", json.dumps(payload, ensure_ascii=False))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import theme
+    theme.install_css(os.path.dirname(os.path.abspath(a.out)))
+    html = (tpl.replace("__TITLE__", f"{course['name']} 区間タイム比較").replace("__HEAD__", theme.head("../"))
+            .replace("__HEADER__", theme.header("../", "Splits")).replace("__FOOTER__", theme.footer())
+            .replace("__DATA__", json.dumps(payload, ensure_ascii=False)))
     open(os.path.join(a.out, "index.html"), "w", encoding="utf-8").write(html)
     print(f"{len(rides)} rides matched course {course['id']} -> {a.out}")
     for r in rides:

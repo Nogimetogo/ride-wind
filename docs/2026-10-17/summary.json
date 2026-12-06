@@ -25,5 +25,10 @@
  "back_nowind_kmh": 23.696,
  "wind_time_min": 1.385,
  "nowind_kmh": 23.169,
- "seg_kmh": 22.601
+ "seg_kmh": 22.601,
+ "max_kmh": 40.248,
+ "cad_mean": null,
+ "gain_m": 67.2,
+ "start_jst": "2026-10-17 12:59",
+ "bike": "PINARELLO F5 105 Di2"
 }

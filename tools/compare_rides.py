@@ -19,6 +19,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import analyze_ride as A  # noqa: E402  (フォント設定もここで行われる)
+import theme  # noqa: E402
 
 JST = 9 * 3600
 DIRS = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"]
@@ -142,20 +143,20 @@ def analyze(rides, seg):
 def plots(seg, rides, s, out):
     # 1. 区間の向かい風（ライド平均からの差）ごとの速度偏差
     fig, ax = plt.subplots(figsize=(7.5, 4.8))
-    ax.scatter(seg.headwind_dm, seg.speed_adj, s=8, alpha=.25, color="#7a8aa0", label="1km区間")
+    ax.scatter(seg.headwind_dm, seg.speed_adj, s=8, alpha=.25, color=theme.CALM, label="1km区間")
     bins = np.arange(-3, 3.01, 0.5)
     seg["bin"] = pd.cut(seg.headwind_dm, bins)
     g = seg.groupby("bin", observed=True).agg(x=("headwind_dm", "mean"), y=("speed_adj", "mean"),
                                               sd=("speed_adj", "std"), n=("speed_adj", "size"))
     g = g[g.n >= 5]
-    ax.errorbar(g.x, g.y, yerr=1.96 * g.sd / np.sqrt(g.n), fmt="o-", color="#d9534f", lw=2, capsize=3,
+    ax.errorbar(g.x, g.y, yerr=1.96 * g.sd / np.sqrt(g.n), fmt="o-", color=theme.HEAD, lw=2, capsize=3,
                 label="0.5 m/s 区切りの平均（95%区間）")
     xx = np.linspace(-3, 3, 50)
-    ax.plot(xx, s["coef_hw"] * xx, color="#2a6fdb", lw=1.5, label=f"回帰 {s['coef_hw']:.2f} km/h per m/s")
+    ax.plot(xx, s["coef_hw"] * xx, color=theme.INK, lw=1.5, label=f"回帰 {s['coef_hw']:.2f} km/h per m/s")
     v0 = s["v0_kmh"] / 3.6
-    ax.plot(xx, (physics_speed(xx, v0) - v0) * 3.6, "--", color="#333", lw=1.2,
+    ax.plot(xx, (physics_speed(xx, v0) - v0) * 3.6, "--", color=theme.ACCENT, lw=1.4,
             label=f"物理モデル（一定パワー）{s['phys_slope']:.2f}")
-    ax.axhline(0, color="k", lw=.4); ax.axvline(0, color="k", lw=.4)
+    ax.axhline(0, color=theme.MUTED, lw=.4); ax.axvline(0, color=theme.MUTED, lw=.4)
     ax.set_xlim(-3, 3); ax.set_ylim(-8, 8)
     ax.set_xlabel("向かい風成分（そのライドの平均との差）m/s  ← 追い風｜向かい風 →")
     ax.set_ylabel("速度（そのライドの平均との差）km/h\n勾配の影響を除去")
@@ -165,10 +166,10 @@ def plots(seg, rides, s, out):
     r = rides.dropna(subset=["coef_hw"]).sort_values("ride")
     fig, ax = plt.subplots(figsize=(7.5, 0.38 * len(r) + 1.4))
     yy = np.arange(len(r))
-    ax.errorbar(r.coef_hw, yy, xerr=1.96 * r.se_hw, fmt="o", color="#2a6fdb", capsize=3)
-    ax.axvline(0, color="k", lw=.5)
-    ax.axvline(s["coef_hw"], color="#d9534f", lw=1.2, label="全体（固定効果）")
-    ax.axvline(s["phys_slope"], color="#333", ls="--", lw=1, label="物理モデル")
+    ax.errorbar(r.coef_hw, yy, xerr=1.96 * r.se_hw, fmt="o", color=theme.INK, capsize=3)
+    ax.axvline(0, color=theme.MUTED, lw=.5)
+    ax.axvline(s["coef_hw"], color=theme.HEAD, lw=1.2, label="全体（固定効果）")
+    ax.axvline(s["phys_slope"], color=theme.ACCENT, ls="--", lw=1.2, label="物理モデル")
     ax.set_yticks(yy); ax.set_yticklabels([f"{a}（{w:.1f} m/s）" for a, w in zip(r.ride, r.wind_mean)], fontsize=8)
     ax.set_xlabel("向かい風 1 m/s あたりの速度変化 km/h（95%区間）"); ax.legend(fontsize=8)
     ax.set_title("ライドごとの推定（括弧内は平均風速）")
@@ -176,13 +177,13 @@ def plots(seg, rides, s, out):
     # 3. 前半・後半の差
     fig, ax = plt.subplots(figsize=(6.5, 4.5))
     dx, dy = rides.back_hw - rides.out_hw, rides.back_kmh - rides.out_kmh
-    ax.scatter(dx, dy, c=rides.wind_mean, cmap="viridis", s=40)
+    ax.scatter(dx, dy, c=rides.wind_mean, cmap=theme.diverging_cmap(), s=40, edgecolors="white", linewidths=.5)
     for x, y_, n in zip(dx, dy, rides.ride):
         ax.annotate(n[2:], (x, y_), fontsize=7, xytext=(3, 3), textcoords="offset points")
     if not math.isnan(s["ob_slope"]):
         xx = np.linspace(dx.min() - .2, dx.max() + .2, 10)
-        ax.plot(xx, np.polyval(np.polyfit(dx, dy, 1), xx), color="#d9534f", lw=1)
-    ax.axhline(0, color="k", lw=.4); ax.axvline(0, color="k", lw=.4)
+        ax.plot(xx, np.polyval(np.polyfit(dx, dy, 1), xx), color=theme.HEAD, lw=1)
+    ax.axhline(0, color=theme.MUTED, lw=.4); ax.axvline(0, color=theme.MUTED, lw=.4)
     ax.set_xlabel("後半 − 前半 の向かい風成分 m/s"); ax.set_ylabel("後半 − 前半 の平均速度 km/h")
     ax.set_title("前半と後半の比較（色＝平均風速）")
     fig.tight_layout(); fig.savefig(os.path.join(out, "out_vs_back.png"), dpi=110); plt.close(fig)
@@ -191,14 +192,14 @@ def plots(seg, rides, s, out):
 TEMPLATE = """<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>風の強い日のライド比較 × 向かい風</title>
-<style>body{{font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;max-width:980px;margin:auto;padding:16px;color:#222}}
-.kpi{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}}
-.kpi div{{background:#f4f5f7;border-radius:8px;padding:10px}} .kpi b{{display:block;font-size:1.4em}} img{{max-width:100%}}
-.note{{font-size:.88em;color:#555}} table{{border-collapse:collapse;font-size:.9em}} td,th{{border-bottom:1px solid #ddd;padding:4px 8px;text-align:right}}
-td:first-child,th:first-child{{text-align:left}}</style></head><body>
-<p><a href="../">← ライド一覧</a></p>
+{head}
+</head><body>
+{header}
+<main class="page">
+<p class="back"><a href="../">← All rides</a></p>
+<p class="eyebrow">Comparison</p>
 <h1>風の強い日のライド比較 × 向かい風</h1>
-<p>{n_rides} 本のライド・{n_seg} 個の1km区間をまとめて、向かい風成分と速度の関係を調べました。
+<p class="lead">{n_rides} 本のライド・{n_seg} 個の1km区間をまとめて、向かい風成分と速度の関係を調べました。
 風は Open-Meteo Historical Forecast API（気象庁MSM）を通過時刻・地点に補間し、自転車の高さ補正 ×{hf} をかけています。</p>
 <div class="kpi">
 <div>向かい風 1 m/s あたり<b>{coef_hw:+.2f} km/h</b>95%区間 {lo:+.2f} 〜 {hi:+.2f}</div>
@@ -207,19 +208,21 @@ td:first-child,th:first-child{{text-align:left}}</style></head><body>
 <div>前半/後半の差から<b>{ob_slope:+.2f} km/h</b>per m/s</div></div>
 <h2>まとめ</h2><p>{verdict}</p>
 <h2>向かい風と速度（全ライドの1km区間）</h2>
-<img src="pooled_headwind_speed.png">
+<div class="figure" style="max-width:760px"><img src="pooled_headwind_speed.png" alt=""></div>
 <p class="note">ライドごとの調子・コースの違いを除くため、各区間の速度と向かい風を「そのライドの平均との差」にしてから
 重回帰（ライド固定効果）しています。区間内の勾配の影響も除去。95%区間はライド単位のクラスタ頑健標準誤差。
 物理モデルは 総重量80kg・CdA 0.32・Crr 0.005 と仮定した参考線です。</p>
-<h2>ライドごとの推定</h2><img src="per_ride_coef.png">
-<h2>前半・後半の比較</h2><img src="out_vs_back.png">
+<h2>ライドごとの推定</h2><div class="figure" style="max-width:760px"><img src="per_ride_coef.png" alt=""></div>
+<h2>前半・後半の比較</h2><div class="figure" style="max-width:760px"><img src="out_vs_back.png" alt=""></div>
 <p class="note">多くは同じ道の往復なので、前半と後半の差は道の条件がほぼ打ち消し合い、風の差が出やすい比較です（疲れによる後半の失速は含まれます）。</p>
 <h2>ライド一覧</h2>
-<table><tr><th>日付</th><th>開始</th><th>距離 km</th><th>平均 km/h</th><th>平均風速 m/s</th><th>最大</th><th>風向</th>
+<div class="tw"><table><tr><th>日付</th><th>開始</th><th>距離 km</th><th>平均 km/h</th><th>平均風速 m/s</th><th>最大</th><th>風向</th>
 <th>|向かい風| m/s</th><th>前半 km/h（向かい風）</th><th>後半 km/h（向かい風）</th><th>1 m/s あたり km/h</th></tr>
-{rows}</table>
+{rows}</table></div>
 <p class="note">風速は地上10mの値（MSM、約5km格子・毎時）。都市部の局地的な強風や突風は表現されにくい点に注意。
 データ: <a href="rides.csv">rides.csv</a> / <a href="segments_1km.csv">segments_1km.csv</a> / <a href="summary.json">summary.json</a></p>
+</main>
+{footer}
 </body></html>"""
 
 
@@ -256,7 +259,8 @@ def main():
         f"<td>{f(r.wind_mean)}</td><td>{f(r.wind_max)}</td><td>{compass(r.wind_from)}</td><td>{f(r.abs_hw, 2)}</td>"
         f"<td>{f(r.out_kmh)}（{r.out_hw:+.2f}）</td><td>{f(r.back_kmh)}（{r.back_hw:+.2f}）</td><td>{f(r.coef_hw, 2)}</td></tr>"
         for r in rides.sort_values("wind_mean", ascending=False).itertuples())
-    html = TEMPLATE.format(hf=a.height_factor, lo=lo, hi=hi, rows=rows, verdict=verdict(s), **s)
+    theme.install_css(os.path.dirname(os.path.abspath(a.out)))
+    html = TEMPLATE.format(head=theme.head("../"), header=theme.header("../", "Compare"), footer=theme.footer(), hf=a.height_factor, lo=lo, hi=hi, rows=rows, verdict=verdict(s), **s)
     open(os.path.join(a.out, "index.html"), "w", encoding="utf-8").write(html)
     rides.round(3).to_csv(os.path.join(a.out, "rides.csv"), index=False)
     seg.drop(columns=["lat", "lon", "bin"], errors="ignore").round(3).to_csv(os.path.join(a.out, "segments_1km.csv"), index=False)
