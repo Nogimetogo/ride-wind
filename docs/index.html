@@ -1,26 +1,61 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ライド × 風 分析</title>
-<style>body{font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;max-width:980px;margin:auto;padding:16px;color:#222}
-table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #ddd;padding:6px 10px;text-align:right}
-td:first-child,th:first-child{text-align:left} .note{color:#666;font-size:.9em}</style></head><body>
-<h1>ライド × 風 分析</h1>
-<p>ロードバイクの走行記録（Bryton）に、気象庁MSMの風（Open-Meteo）を重ねて、向かい風・追い風が速度にどう効いたかを見ています。</p>
-<h2>ライド一覧</h2>
-<table><tr><th>ライド</th><th>距離</th><th>平均速度</th><th>平均風速(10m)</th><th>回帰 R²</th></tr>
-<tr><td><a href="2026-12-05/">2026-12-05 ライド × 風</a></td><td>93.0 km</td><td>23.6 km/h</td><td>0.8 m/s</td><td>0.03 </td></tr>
-<tr><td><a href="2026-11-29/">2026-11-29 ライド × 風</a></td><td>42.2 km</td><td>21.8 km/h</td><td>2.9 m/s</td><td>0.14 </td></tr>
-<tr><td><a href="2026-10-17/">2026-10-17 ライド × 風</a></td><td>23.3 km</td><td>22.5 km/h</td><td>2.1 m/s</td><td>0.22 </td></tr>
-<tr><td><a href="2026-10-04/">2026-10-04 ライド × 風</a></td><td>22.0 km</td><td>19.9 km/h</td><td>1.9 m/s</td><td>0.17 </td></tr>
-<tr><td><a href="2026-10-03/">2026-10-03 ライド × 風</a></td><td>37.1 km</td><td>19.5 km/h</td><td>2.0 m/s</td><td>0.04 </td></tr>
-<tr><td><a href="2026-05-10/">2026-05-10 ライド × 風</a></td><td>91.5 km</td><td>21.6 km/h</td><td>2.0 m/s</td><td>0.08 </td></tr>
-<tr><td><a href="2026-03-14/">2026-03-14 ライド × 風</a></td><td>14.6 km</td><td>14.1 km/h</td><td>2.3 m/s</td><td>0.30 </td></tr>
-<tr><td><a href="2026-03-07/">2026-03-07 ライド × 風</a></td><td>43.5 km</td><td>18.0 km/h</td><td>3.2 m/s</td><td>0.14 </td></tr>
-<tr><td><a href="2026-01-31/">2026-01-31 ライド × 風</a></td><td>34.5 km</td><td>18.4 km/h</td><td>2.1 m/s</td><td>0.40 </td></tr>
-<tr><td><a href="2026-01-24/">2026-01-24 ライド × 風</a></td><td>95.0 km</td><td>21.3 km/h</td><td>2.1 m/s</td><td>0.24 </td></tr>
-<tr><td><a href="2025-12-28/">2025-12-28 ライド × 風</a></td><td>91.2 km</td><td>21.6 km/h</td><td>1.9 m/s</td><td>0.07 </td></tr>
-<tr><td><a href="2025-11-03/">2025-11-03 ライド × 風</a></td><td>93.4 km</td><td>23.1 km/h</td><td>2.2 m/s</td><td>0.48 </td></tr>
-</table>
-<h2>その他のページ</h2><ul><li><a href="course-hamura/">多摩川サイクリングロード 羽村往復 区間タイム比較</a></li><li><a href="compare/">風の強い日のライド比較 × 向かい風</a></li></ul>
-<p class="note">プライバシー保護のため、スタート/ゴール地点の周辺は地図・データから除いています。</p>
+<title>Ride × Wind — ライド × 風 分析</title>
+<meta name="description" content="ロードバイクの走行記録に気象庁MSMの風を重ねて、向かい風・追い風が速度にどう効いたかを見る分析。">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23202020%22/%3E%3Cpath d=%22M3 6h7M3 9h10M3 12h5%22 stroke=%22%23f7f7f5%22/%3E%3C/svg%3E">
+</head><body>
+<header class="site-header"><div class="inner"><a class="brand" href="./">Ride × Wind</a><p class="brand-tagline">Ride | Wind | Data<br>Cycling logs by Nogime togo</p><nav class="site-nav"><a href="./" aria-current="page">Rides</a><a href="compare/">Compare</a><a href="course-hamura/">Splits</a><a href="https://nogimetogo.com/">Portfolio</a></nav></div></header>
+<section class="hero"><canvas id="flow" aria-hidden="true"></canvas>
+<div class="copy"><h1>Ride × Wind</h1><p>Cycling logs × JMA wind model — 12 rides.</p></div>
+<span class="scroll">Scroll ↓</span></section>
+<main class="page wide">
+<p class="lead">ロードバイクの走行記録（Bryton）に、気象庁MSMの風（Open-Meteo）を重ねて、向かい風・追い風が速度と推定出力にどう効いたかを見ています。</p>
+<h2>Analysis</h2><div class="cards"><a class="card" href="compare/"><div class="ph t1"><span class="num">01</span><span class="cap">風の強い日のライド比較 × 向かい風</span></div></a><a class="card" href="course-hamura/"><div class="ph t2"><span class="num">02</span><span class="cap">多摩川サイクリングロード 羽村往復 区間タイム比較</span></div></a></div>
+<h2>Rides</h2>
+<p class="note">見出しをクリックすると並べ替え（もう一度で逆順）。# は並べ替えた順位です。</p>
+<div class="tw"><table id="rank" class="rank"><thead><tr><th class="rk">#</th><th data-k="s" data-desc="1" aria-sort="descending">日付</th><th data-k="s">開始</th><th data-k="n" data-desc=1>距離<small>km</small></th><th data-k="n" data-desc=1>移動時間<small></small></th><th data-k="n" data-desc=1>平均<small>km/h</small></th><th data-k="n" data-desc=1>最高<small>km/h</small></th><th data-k="n" data-desc=1>ケイデンス<small>rpm</small></th><th data-k="n" data-desc=1>獲得標高<small>m</small></th><th data-k="n" data-desc=1>推定出力<small>W</small></th><th data-k="n" data-desc=1>無風換算<small>km/h</small></th><th data-k="n" data-desc=1>平均風速<small>m/s</small></th><th data-k="n" data-desc=1>向かい風成分<small>m/s</small></th><th data-k="n" data-desc=1>風の時間差<small>分</small></th><th data-k="s">自転車</th></tr></thead><tbody>
+<tr><td class="rk"></td><td data-v="2026-12-05"><a href="2026-12-05/">2026.12.05</a> <a class="wm" href="2026-12-05/wind_map.html" title="風マップ">風</a></td><td data-v="10:08">10:08</td><td data-v="92.982">93.0</td><td data-v="3.85">3:51</td><td data-v="23.639">23.6</td><td data-v="35.016">35.0</td><td data-v="84.55">85</td><td data-v="229.2">229</td><td data-v="88.586">89</td><td data-v="23.681">23.7</td><td data-v="0.843">0.8</td><td data-v="0.008">0.01</td><td data-v="0.705">0.7</td><td data-v="PINARELLO F5 105 Di2" title="PINARELLO F5 105 Di2">Pinarello F5</td></tr>
+<tr><td class="rk"></td><td data-v="2026-11-29"><a href="2026-11-29/">2026.11.29</a> <a class="wm" href="2026-11-29/wind_map.html" title="風マップ">風</a></td><td data-v="07:22">07:22</td><td data-v="42.183">42.2</td><td data-v="1.871">1:52</td><td data-v="21.767">21.8</td><td data-v="38.832">38.8</td><td data-v="77.653">78</td><td data-v="71.4">71</td><td data-v="73.19">73</td><td data-v="21.695">21.7</td><td data-v="2.874">2.9</td><td data-v="0.151">0.15</td><td data-v="-0.394">-0.4</td><td data-v="PINARELLO F5 105 Di2" title="PINARELLO F5 105 Di2">Pinarello F5</td></tr>
+<tr><td class="rk"></td><td data-v="2026-10-17"><a href="2026-10-17/">2026.10.17</a> <a class="wm" href="2026-10-17/wind_map.html" title="風マップ">風</a></td><td data-v="12:59">12:59</td><td data-v="23.305">23.3</td><td data-v="0.999">1:00</td><td data-v="22.457">22.5</td><td data-v="40.248">40.2</td><td data-v="">–</td><td data-v="67.2">67</td><td data-v="88.745">89</td><td data-v="23.169">23.2</td><td data-v="2.08">2.1</td><td data-v="0.286">0.29</td><td data-v="1.385">1.4</td><td data-v="PINARELLO F5 105 Di2" title="PINARELLO F5 105 Di2">Pinarello F5</td></tr>
+<tr><td class="rk"></td><td data-v="2026-10-04"><a href="2026-10-04/">2026.10.04</a> <a class="wm" href="2026-10-04/wind_map.html" title="風マップ">風</a></td><td data-v="10:43">10:43</td><td data-v="22.001">22.0</td><td data-v="1.053">1:03</td><td data-v="19.899">19.9</td><td data-v="35.316">35.3</td><td data-v="">–</td><td data-v="61.0">61</td><td data-v="77.749">78</td><td data-v="19.682">19.7</td><td data-v="1.94">1.9</td><td data-v="-0.038">-0.04</td><td data-v="-0.528">-0.5</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+<tr><td class="rk"></td><td data-v="2026-10-03"><a href="2026-10-03/">2026.10.03</a> <a class="wm" href="2026-10-03/wind_map.html" title="風マップ">風</a></td><td data-v="10:03">10:03</td><td data-v="37.078">37.1</td><td data-v="1.785">1:47</td><td data-v="19.519">19.5</td><td data-v="32.376">32.4</td><td data-v="">–</td><td data-v="90.6">91</td><td data-v="73.801">74</td><td data-v="19.207">19.2</td><td data-v="1.96">2.0</td><td data-v="-0.077">-0.08</td><td data-v="-0.68">-0.7</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+<tr><td class="rk"></td><td data-v="2026-05-10"><a href="2026-05-10/">2026.05.10</a> <a class="wm" href="2026-05-10/wind_map.html" title="風マップ">風</a></td><td data-v="08:57">08:57</td><td data-v="91.519">91.5</td><td data-v="4.207">4:12</td><td data-v="21.556">21.6</td><td data-v="36.972">37.0</td><td data-v="">–</td><td data-v="217.8">218</td><td data-v="92.918">93</td><td data-v="22.191">22.2</td><td data-v="2.003">2.0</td><td data-v="0.316">0.32</td><td data-v="7.225">7.2</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+<tr><td class="rk"></td><td data-v="2026-03-14"><a href="2026-03-14/">2026.03.14</a> <a class="wm" href="2026-03-14/wind_map.html" title="風マップ">風</a></td><td data-v="11:04">11:04</td><td data-v="14.632">14.6</td><td data-v="0.929">0:56</td><td data-v="14.087">14.1</td><td data-v="33.12">33.1</td><td data-v="">–</td><td data-v="85.6">86</td><td data-v="45.217">45</td><td data-v="14.393">14.4</td><td data-v="2.278">2.3</td><td data-v="0.112">0.11</td><td data-v="1.581">1.6</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+<tr><td class="rk"></td><td data-v="2026-03-07"><a href="2026-03-07/">2026.03.07</a> <a class="wm" href="2026-03-07/wind_map.html" title="風マップ">風</a></td><td data-v="10:28">10:28</td><td data-v="43.46">43.5</td><td data-v="2.349">2:21</td><td data-v="17.954">18.0</td><td data-v="34.14">34.1</td><td data-v="">–</td><td data-v="112.0">112</td><td data-v="63.188">63</td><td data-v="17.974">18.0</td><td data-v="3.212">3.2</td><td data-v="0.14">0.14</td><td data-v="0.389">0.4</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+<tr><td class="rk"></td><td data-v="2026-01-31"><a href="2026-01-31/">2026.01.31</a> <a class="wm" href="2026-01-31/wind_map.html" title="風マップ">風</a></td><td data-v="07:30">07:30</td><td data-v="34.492">34.5</td><td data-v="1.822">1:49</td><td data-v="18.364">18.4</td><td data-v="33.588">33.6</td><td data-v="72.846">73</td><td data-v="91.0">91</td><td data-v="65.896">66</td><td data-v="18.411">18.4</td><td data-v="2.058">2.1</td><td data-v="0.075">0.07</td><td data-v="0.272">0.3</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+<tr><td class="rk"></td><td data-v="2026-01-24"><a href="2026-01-24/">2026.01.24</a> <a class="wm" href="2026-01-24/wind_map.html" title="風マップ">風</a></td><td data-v="07:11">07:11</td><td data-v="95.047">95.0</td><td data-v="4.397">4:24</td><td data-v="21.269">21.3</td><td data-v="38.508">38.5</td><td data-v="77.887">78</td><td data-v="310.0">310</td><td data-v="82.074">82</td><td data-v="20.144">20.1</td><td data-v="2.131">2.1</td><td data-v="-0.442">-0.44</td><td data-v="-14.116">-14.1</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+<tr><td class="rk"></td><td data-v="2025-12-28"><a href="2025-12-28/">2025.12.28</a> <a class="wm" href="2025-12-28/wind_map.html" title="風マップ">風</a></td><td data-v="09:39">09:39</td><td data-v="91.244">91.2</td><td data-v="4.182">4:11</td><td data-v="21.599">21.6</td><td data-v="31.716">31.7</td><td data-v="78.305">78</td><td data-v="227.0">227</td><td data-v="88.296">88</td><td data-v="21.962">22.0</td><td data-v="1.914">1.9</td><td data-v="0.192">0.19</td><td data-v="3.873">3.9</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+<tr><td class="rk"></td><td data-v="2025-11-03"><a href="2025-11-03/">2025.11.03</a> <a class="wm" href="2025-11-03/wind_map.html" title="風マップ">風</a></td><td data-v="07:51">07:51</td><td data-v="93.405">93.4</td><td data-v="3.972">3:58</td><td data-v="23.081">23.1</td><td data-v="36.096">36.1</td><td data-v="">–</td><td data-v="250.4">250</td><td data-v="97.447">97</td><td data-v="22.861">22.9</td><td data-v="2.249">2.2</td><td data-v="-0.112">-0.11</td><td data-v="-2.026">-2.0</td><td data-v="GIANT ESCAPE RX DISC" title="GIANT ESCAPE RX DISC">Giant Escape</td></tr>
+</tbody></table></div>
+<p class="note">移動時間・平均速度は 2 m/s 以上で動いていた時間で計算。最高速度は5秒サンプルの3点平均の最大。獲得標高はサイコンの標高を平滑化した上りの累積。推定出力・無風換算はパワーメーターではなく物理モデルの推定値（各ライドのページ参照）。風は地上10mの気象庁MSM、向かい風成分は自転車の高さ補正後で正＝向かい風。風の時間差は正＝風で遅れた分。プライバシー保護のため、スタート/ゴール地点の周辺は地図・データから除いています。</p>
+</main>
+<footer class="site-footer"><span>風データ: Open-Meteo（気象庁MSM）／ 地図: OpenStreetMap・地理院タイル</span><span>Copyright 2026 Nogime togo</span></footer>
+<script>
+(()=>{const c=document.getElementById('flow'),x=c.getContext('2d');let W,H,P=[],t=0;const dpr=Math.min(devicePixelRatio||1,2);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rs(){W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#1b1b1a';x.fillRect(0,0,W,H);
+ P=Array.from({length:Math.round(W*H/2600)},()=>({x:Math.random()*W,y:Math.random()*H,a:Math.random()*80}));}
+const f=(px,py)=>Math.sin(px*.0022+t*.00025)*.7+Math.cos(py*.0035-t*.0002)*.5+Math.sin((px+py)*.001)*.4;
+function step(){t++;x.fillStyle='rgba(27,27,26,.08)';x.fillRect(0,0,W,H);x.lineWidth=1;
+ for(const p of P){const a=f(p.x,p.y)*.9,sp=1.1+Math.sin(p.y*.01)*.4,nx=p.x+Math.cos(a)*sp*1.6+.9,ny=p.y+Math.sin(a)*sp*.6;
+  x.strokeStyle='rgba(235,232,225,'+(.14+.32*Math.abs(Math.sin(p.a*.1)))+')';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(nx,ny);x.stroke();
+  p.x=nx;p.y=ny;p.a++;if(p.x>W||p.y<0||p.y>H||p.a>140){p.x=Math.random()*W*.3-20;p.y=Math.random()*H;p.a=0;}}
+ if(!still)requestAnimationFrame(step);}
+addEventListener('resize',rs);rs();if(still){for(let i=0;i<160;i++)step();}else step();})();
+</script>
+<script>
+{const t=document.getElementById('rank'),b=t.tBodies[0],hs=[...t.tHead.rows[0].cells];
+function num(){[...b.rows].forEach((r,i)=>{r.cells[0].textContent=i+1;r.classList.toggle('top',i<3)})}
+function sort(h,dir){const i=hs.indexOf(h),isN=h.dataset.k==='n';
+ const rows=[...b.rows].sort((x,y)=>{const a=x.cells[i].dataset.v,c=y.cells[i].dataset.v;
+  if(a===''&&c!=='')return 1;if(c===''&&a!=='')return -1;
+  const r=isN?(+a)-(+c):a.localeCompare(c);return dir==='descending'?-r:r});
+ rows.forEach(r=>b.appendChild(r));hs.forEach(x=>{if(x!==h)x.removeAttribute('aria-sort')});h.setAttribute('aria-sort',dir);
+ [...b.rows].forEach(r=>[...r.cells].forEach((c,j)=>c.classList.toggle('on',j===i)));num()}
+hs.forEach(h=>{if(!h.dataset.k)return;h.tabIndex=0;
+ const go=()=>{const cur=h.getAttribute('aria-sort');sort(h,cur?(cur==='descending'?'ascending':'descending'):(h.dataset.desc?'descending':'ascending'))};
+ h.addEventListener('click',go);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+sort(hs[1],'descending');}
+</script>
 </body></html>

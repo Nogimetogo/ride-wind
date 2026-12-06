@@ -25,5 +25,10 @@
  "back_nowind_kmh": 18.921,
  "wind_time_min": 0.389,
  "nowind_kmh": 17.974,
- "seg_kmh": 17.923
+ "seg_kmh": 17.923,
+ "max_kmh": 34.14,
+ "cad_mean": null,
+ "gain_m": 112.0,
+ "start_jst": "2026-03-07 10:28",
+ "bike": "GIANT ESCAPE RX DISC"
 }

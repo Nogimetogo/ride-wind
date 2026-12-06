@@ -15,6 +15,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+import sys as _sys
+_sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+import theme
+theme.mpl_style()
 
 for f in ["IPAGothic", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", "Hiragino Sans"]:
     if any(f == x.name for x in font_manager.fontManager.ttflist):
@@ -189,22 +193,22 @@ def plots(df, seg, out):
     # 1. 距離に沿った速度・向かい風・標高
     fig, ax = plt.subplots(4, 1, figsize=(11, 9), sharex=True)
     km = mv.dist_m / 1000
-    ax[0].plot(km, mv.speed_ms.rolling(12, center=True, min_periods=1).mean() * 3.6, lw=1, color="#2a6fdb")
+    ax[0].plot(km, mv.speed_ms.rolling(12, center=True, min_periods=1).mean() * 3.6, lw=1, color=theme.INK)
     ax[0].set_ylabel("速度 km/h（1分平均）")
-    ax[1].fill_between(km, 0, mv.headwind, where=mv.headwind >= 0, color="#d9534f", alpha=.7, label="向かい風")
-    ax[1].fill_between(km, 0, mv.headwind, where=mv.headwind < 0, color="#3c9d5d", alpha=.7, label="追い風")
-    ax[1].axhline(0, color="k", lw=.5); ax[1].set_ylabel("向かい風成分 m/s"); ax[1].legend(loc="upper right", fontsize=8)
+    ax[1].fill_between(km, 0, mv.headwind, where=mv.headwind >= 0, color=theme.HEAD, alpha=.8, lw=0, label="向かい風")
+    ax[1].fill_between(km, 0, mv.headwind, where=mv.headwind < 0, color=theme.TAIL, alpha=.8, lw=0, label="追い風")
+    ax[1].axhline(0, color=theme.MUTED, lw=.5); ax[1].set_ylabel("向かい風成分 m/s"); ax[1].legend(loc="upper right", fontsize=8)
     pw = mv.power_w.rolling(12, center=True, min_periods=1).mean()
     pn = mv.power_nowind_w.rolling(12, center=True, min_periods=1).mean()
-    ax[2].plot(km, pw, lw=1, color="#7b3fbf", label="推定出力（風あり）")
-    ax[2].plot(km, pn, lw=.8, color="#999", label="同じ速度・無風なら")
+    ax[2].plot(km, pw, lw=1, color=theme.INK, label="推定出力（風あり）")
+    ax[2].plot(km, pn, lw=.9, color=theme.ACCENT, label="同じ速度・無風なら")
     ax[2].set_ylabel("推定出力 W（1分平均）"); ax[2].legend(loc="upper right", fontsize=8)
-    ax[3].fill_between(km, mv.alt_m.min() - 5, mv.alt_m, color="#999", alpha=.6); ax[3].set_ylabel("標高 m"); ax[3].set_xlabel("距離 km")
+    ax[3].fill_between(km, mv.alt_m.min() - 5, mv.alt_m, color="#c9c5be", alpha=1, lw=0); ax[3].set_ylabel("標高 m"); ax[3].set_xlabel("距離 km")
     fig.tight_layout(); p = os.path.join(out, "profile.png"); fig.savefig(p, dpi=110); plt.close(fig); paths["profile"] = "profile.png"
     # 2. 1km区間の速度 vs 向かい風
     fig, ax = plt.subplots(figsize=(6.5, 4.5))
-    sc = ax.scatter(seg.headwind, seg.speed_kmh, c=seg.grade_pct, cmap="coolwarm", vmin=-2, vmax=2, s=28)
-    fig.colorbar(sc, label="勾配 %")
+    sc = ax.scatter(seg.headwind, seg.speed_kmh, c=seg.grade_pct, cmap=theme.diverging_cmap(), vmin=-2, vmax=2, s=26, edgecolors="white", linewidths=.4)
+    cb = fig.colorbar(sc, label="勾配 %"); cb.outline.set_visible(False)
     ax.set_xlabel("向かい風成分 m/s（自転車高さ補正後）"); ax.set_ylabel("区間平均速度 km/h"); ax.set_title("1km区間ごとの速度と向かい風")
     fig.tight_layout(); fig.savefig(os.path.join(out, "speed_vs_headwind.png"), dpi=110); plt.close(fig); paths["scatter"] = "speed_vs_headwind.png"
     return paths
@@ -216,6 +220,17 @@ def map_html(df, step=3):
     for a, b in zip(pts.itertuples(), pts.iloc[1:].itertuples()):
         segs.append([round(a.lat, 5), round(a.lon, 5), round(b.lat, 5), round(b.lon, 5), round(a.headwind, 2)])
     return json.dumps(segs)
+
+
+def elevation_gain(alt, win=5, th=2.0):
+    """獲得標高: 25秒移動中央値で平滑化し、2m のヒステリシスで上りを累積（GPS/気圧の細かい揺れを除く）。"""
+    g, ref = 0.0, None
+    for v in alt.rolling(win, center=True, min_periods=1).median():
+        if ref is None or v < ref - th:
+            ref = v
+        elif v > ref + th:
+            g += v - ref; ref = v
+    return g
 
 
 def _nowind_kmh(seg, d0, d1):
@@ -262,12 +277,20 @@ def build(args):
         "wind_time_min": seg.wind_time_s.sum() / 60,
         "nowind_kmh": seg.ddist.sum() / (seg.ddist / (seg.nowind_kmh / 3.6)).sum() * 3.6,
         "seg_kmh": seg.ddist.sum() / (seg.ddist / (seg.speed_kmh / 3.6)).sum() * 3.6,
+        # 一覧ランキング用（最高速度は5秒サンプル3点平均の最大）
+        "max_kmh": df.speed_ms.rolling(3, center=True, min_periods=1).mean().max() * 3.6,
+        "cad_mean": mv.cadence[mv.cadence > 0].mean() if "cadence" in mv and (mv.cadence > 0).any() else float("nan"),
+        "gain_m": elevation_gain(df.alt_m),
     }
     df.to_csv(os.path.join(args.out, "ride_with_wind.csv"), index=False)
     seg.to_csv(os.path.join(args.out, "segments_1km.csv"), index=False)
     with open(os.path.join(args.out, "summary.json"), "w", encoding="utf-8") as fh:
-        json.dump({k: round(float(v), 3) for k, v in s.items()}, fh, ensure_ascii=False, indent=1)
-    html = TEMPLATE.format(title=args.title, start=start_jst, end=end_jst, hf=args.height_factor,
+        out = {k: (None if pd.isna(v) else round(float(v), 3)) for k, v in s.items()}
+        out.update(start_jst=start_jst, bike=bike["name"])
+        json.dump(out, fh, ensure_ascii=False, indent=1)
+    theme.install_css(os.path.dirname(os.path.abspath(args.out)))
+    html = TEMPLATE.format(head=theme.head("../"), header=theme.header("../", "Rides"), footer=theme.footer(),
+                           c_head=theme.HEAD, c_tail=theme.TAIL, c_calm=theme.CALM, title=args.title, start=start_jst, end=end_jst, hf=args.height_factor,
                            bike=bike["name"], mass=f"{p['mass']:g}", cda=f"{p['cda']:g}", crr=f"{p['crr']:g}", rho=f"{p['rho']:g}",
                            segs=map_html(df), **imgs, **{k: f"{v:.2f}" if isinstance(v, float) else v for k, v in s.items()})
     # 同じフォルダに風の格子データ（Open-Meteo JSON）があれば、風アニメ地図も作る
@@ -281,8 +304,8 @@ def build(args):
                              os.path.join(args.out, "wind_map.html"), args.title + "（風マップ）")
         has_map = True
     if has_map:
-        html = html.replace("<h2>地図（色＝向かい風成分）</h2>",
-                            '<p><a href="wind_map.html"><b>▶ 風の動きと自転車の位置を時間スライダーで見る</b></a></p>\n<h2>地図（色＝向かい風成分）</h2>')
+        html = html.replace("<!--WINDMAP-->",
+                            '<p><a class="cta" href="wind_map.html">▶ 風の動きと自転車の位置を時間スライダーで見る</a></p>')
     with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(html)
     return s
@@ -292,40 +315,42 @@ TEMPLATE = """<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>body{{font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;max-width:980px;margin:auto;padding:16px;color:#222}}
-#map{{height:460px;border-radius:8px}} .kpi{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}}
-.kpi div{{background:#f4f5f7;border-radius:8px;padding:10px}} .kpi b{{display:block;font-size:1.4em}} img{{max-width:100%}}
-.legend{{font-size:.85em;color:#555}} table{{border-collapse:collapse}} td,th{{border-bottom:1px solid #ddd;padding:4px 10px;text-align:right}}</style>
+{head}
 </head><body>
+{header}
+<main class="page">
+<p class="back"><a href="../">← All rides</a></p>
+<p class="eyebrow">Ride report</p>
 <h1>{title}</h1>
-<p>{start} 〜 {end}（JST）／ 風データ: Open-Meteo Historical Forecast API（気象庁MSM・約5km格子・毎時）を通過時刻に補間。自転車の高さ補正 ×{hf}</p>
+<p class="lead">{start} 〜 {end}（JST）／ 風データ: Open-Meteo Historical Forecast API（気象庁MSM・約5km格子・毎時）を通過時刻に補間。自転車の高さ補正 ×{hf}</p>
+<!--WINDMAP-->
 <div class="kpi">
 <div>距離<b>{dist_km} km</b></div><div>平均速度（移動中）<b>{avg_kmh} km/h</b></div>
 <div>平均風速（10m）<b>{wind_mean} m/s</b>最大 {wind_max}</div><div>平均向かい風成分<b>{hw_mean} m/s</b></div>
 <div>向かい風の時間<b>{hw_share} %</b></div><div>追い風の時間<b>{tw_share} %</b></div>
-<div>推定平均出力<b>{power_mean} W</b>無風なら {power_nowind_mean} W</div><div>風による出力増減<b>{wind_loss_mean} W</b>（正＝風で余分に必要）</div>
-<div>無風換算の平均速度<b>{nowind_kmh} km/h</b>実際 {seg_kmh} km/h</div><div>風による時間差<b>{wind_time_min} 分</b>（正＝風で遅れた）</div></div>
+<div>推定平均出力<b>{power_mean} W</b>無風なら {power_nowind_mean} W</div><div>風による出力増減<b>{wind_loss_mean} W</b>正＝風で余分に必要</div>
+<div>無風換算の平均速度<b>{nowind_kmh} km/h</b>実際 {seg_kmh} km/h</div><div>風による時間差<b>{wind_time_min} 分</b>正＝風で遅れた</div></div>
 <h2>地図（色＝向かい風成分）</h2>
-<div id="map"></div><p class="legend">赤＝向かい風、緑＝追い風、灰＝ほぼ無風（±0.3 m/s 以内）</p>
-<h2>距離ごとの速度・風・標高</h2><img src="{profile}">
+<div id="map" class="map"></div><p class="legend"><i class="sw" style="background:var(--head)"></i>向かい風　<i class="sw" style="background:var(--tail)"></i>追い風　<i class="sw" style="background:var(--calm)"></i>ほぼ無風（±0.3 m/s 以内）</p>
+<h2>距離ごとの速度・風・標高</h2><div class="figure"><img src="{profile}" alt="距離ごとの速度・向かい風・推定出力・標高"></div>
 <h2>往路・復路</h2>
-<table><tr><th></th><th>平均速度 km/h</th><th>平均向かい風 m/s</th><th>推定出力 W</th><th>風による増減 W</th><th>無風換算 km/h</th></tr>
-<tr><th>前半</th><td>{out_kmh}</td><td>{out_hw}</td><td>{out_pw}</td><td>{out_loss}</td><td>{out_nowind_kmh}</td></tr>
-<tr><th>後半</th><td>{back_kmh}</td><td>{back_hw}</td><td>{back_pw}</td><td>{back_loss}</td><td>{back_nowind_kmh}</td></tr></table>
-<h2>速度と向かい風の関係（1km区間）</h2><img src="{scatter}">
+<div class="tw"><table><tr><th></th><th>平均速度 km/h</th><th>平均向かい風 m/s</th><th>推定出力 W</th><th>風による増減 W</th><th>無風換算 km/h</th></tr>
+<tr><td>前半</td><td>{out_kmh}</td><td>{out_hw}</td><td>{out_pw}</td><td>{out_loss}</td><td>{out_nowind_kmh}</td></tr>
+<tr><td>後半</td><td>{back_kmh}</td><td>{back_hw}</td><td>{back_pw}</td><td>{back_loss}</td><td>{back_nowind_kmh}</td></tr></table></div>
+<h2>速度と向かい風の関係（1km区間）</h2><div class="figure" style="max-width:640px"><img src="{scatter}" alt="1km区間ごとの速度と向かい風"></div>
 <p>重回帰（速度 = a + b×向かい風 + c×勾配）: 向かい風 1 m/s あたり <b>{coef_hw} km/h</b>、勾配 1% あたり <b>{coef_gr} km/h</b>（R²={r2}）</p>
 <h2>推定出力の求め方</h2>
 <p>パワーメーターの実測ではなく、速度・勾配・向かい風から物理モデルで推定した値です。</p>
 <p><code>P = ½·ρ·CdA·(v+w)²·v + Crr·m·g·v + m·g·勾配·v + m·a·v</code>（v=対地速度、w=向かい風成分、a=加速度、駆動損失なし）</p>
-<p class="legend">仮定: 自転車 {bike}、総重量（乗員＋自転車＋装備）{mass} kg、CdA {cda} m²、Crr {crr}、空気密度 {rho} kg/m³。空気抵抗には相対風速、出力換算には対地速度を使う。横風は考慮しない。
+<p class="note">仮定: 自転車 {bike}、総重量（乗員＋自転車＋装備）{mass} kg、CdA {cda} m²、Crr {crr}、空気密度 {rho} kg/m³。空気抵抗には相対風速、出力換算には対地速度を使う。横風は考慮しない。
 「無風換算」は区間ごとの推定平均出力のまま無風だった場合の速度。交通・信号・疲労・姿勢の変化は含まない理論値です。</p>
 <h2>出力シミュレーター</h2>
-<div id="sim" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:#f4f5f7;border-radius:8px;padding:12px">
+<div id="sim" class="panel">
 <label>無風時の速度 <b id="sv">25</b> km/h<br><input id="iv" type="range" min="15" max="40" step="1" value="25" style="width:100%"></label>
 <label>向かい風 <b id="sw">2.0</b> m/s（負＝追い風）<br><input id="iw" type="range" min="-6" max="10" step="0.5" value="2" style="width:100%"></label>
 <label>姿勢（CdA）<br><select id="ic"><option value="0.40">上体を起こす 0.40</option><option value="{cda}" selected>仮定値 {cda}</option><option value="0.25">深い前傾 0.25</option></select></label>
-<div>無風時の出力<b id="o1" style="display:block;font-size:1.4em">-</b></div><div>この風で同じ速度に必要<b id="o2" style="display:block;font-size:1.4em">-</b></div>
-<div>同じ出力なら<b id="o3" style="display:block;font-size:1.4em">-</b></div></div>
+<div>無風時の出力<b id="o1" class="big">-</b></div><div>この風で同じ速度に必要<b id="o2" class="big">-</b></div>
+<div>同じ出力なら<b id="o3" class="big">-</b></div></div>
 <script>
 {{const m={mass},crr={crr},rho={rho},g=9.81;const P=(v,w,c)=>0.5*rho*c*(v+w)*Math.abs(v+w)*v+crr*m*g*v;
 const V=(p,w,c)=>{{let a=0.1,b=30;for(let i=0;i<60;i++){{const x=(a+b)/2;if(P(x,w,c)<p)a=x;else b=x;}}return (a+b)/2;}};
@@ -335,15 +360,17 @@ const p0=P(v,0,c),p1=P(v,w,c),v1=V(p0,w,c)*3.6;$('o1').textContent=p0.toFixed(0)
 $('o2').textContent=p1.toFixed(0)+' W（'+(p1-p0>=0?'+':'')+(p1-p0).toFixed(0)+' W）';$('o3').textContent=v1.toFixed(1)+' km/h（'+(v1-v*3.6>=0?'+':'')+(v1-v*3.6).toFixed(1)+'）';}}
 ['iv','iw','ic'].forEach(i=>$(i).addEventListener('input',upd));upd();}}
 </script>
-<p class="legend">データ: <a href="ride_with_wind.csv">ride_with_wind.csv</a> / <a href="segments_1km.csv">segments_1km.csv</a> / <a href="summary.json">summary.json</a></p>
+<p class="note" style="margin-top:28px">データ: <a href="ride_with_wind.csv">ride_with_wind.csv</a> / <a href="segments_1km.csv">segments_1km.csv</a> / <a href="summary.json">summary.json</a></p>
+</main>
+{footer}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const segs={segs};
-const map=L.map('map');
-L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png',{{maxZoom:18,attribution:'&copy; OpenStreetMap'}}).addTo(map);
-const col=h=>h>0.3?'#d9534f':(h<-0.3?'#3c9d5d':'#888');
-const b=[];segs.forEach(s=>{{L.polyline([[s[0],s[1]],[s[2],s[3]]],{{color:col(s[4]),weight:4}}).addTo(map);b.push([s[0],s[1]]);}});
-map.fitBounds(b);
+const map=L.map('map',{{scrollWheelZoom:false}});
+L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{{z}}/{{x}}/{{y}}.png',{{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'}}).addTo(map);
+const col=h=>h>0.3?'{c_head}':(h<-0.3?'{c_tail}':'{c_calm}');
+const b=[];segs.forEach(s=>{{L.polyline([[s[0],s[1]],[s[2],s[3]]],{{color:col(s[4]),weight:4,opacity:.95}}).addTo(map);b.push([s[0],s[1]]);}});
+map.fitBounds(b,{{padding:[20,20]}});
 </script></body></html>"""
 
 if __name__ == "__main__":

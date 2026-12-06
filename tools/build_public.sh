@@ -5,7 +5,7 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$1"; R="${2:-500}"
 mkdir -p "$OUT"
 cp "$SRC/analyze_ride.py" "$SRC/README.md" "$OUT/"
-mkdir -p "$OUT/tools"; cp "$SRC"/tools/*.py "$SRC"/tools/*.sh "$OUT/tools/"
+mkdir -p "$OUT/tools"; cp "$SRC"/tools/*.py "$SRC"/tools/*.sh "$SRC"/tools/*.css "$OUT/tools/"
 for d in "$SRC"/data/*/; do
   day="$(basename "$d")"; mkdir -p "$OUT/data/$day"
   ZARG=(); [ -f "$SRC/private/zones.csv" ] && ZARG=(--zones "$SRC/private/zones.csv")
