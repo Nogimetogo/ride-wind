@@ -1,0 +1,13 @@
+{
+ "n_rides": 12,
+ "n_seg": 666,
+ "coef_hw": -1.358,
+ "se_hw": 0.139,
+ "cse_hw": 0.247,
+ "coef_gr": -1.099,
+ "cse_gr": 0.139,
+ "r2_within": 0.164,
+ "ob_slope": -1.097,
+ "phys_slope": -2.023,
+ "v0_kmh": 21.83
+}

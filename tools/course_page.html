@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+.viz-root{color-scheme:light;--surface-1:#fff;--surface-2:#f4f5f7;--text-primary:#191919;--text-secondary:#666;--grid:#e3e3e3;--axis:#bbb;
+ --s1:#257de0;--s2:#f47230;--neutral:#b5b5b5;--faster:#257de0;--slower:#ec4647}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])) .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#262626;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#333;--axis:#555;
+ --s1:#338ced;--s2:#e76624;--neutral:#6b6b6b;--faster:#338ced;--slower:#eb6263}}
+body{margin:0;background:var(--surface-1);color:var(--text-primary);font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif}
+main{max-width:1000px;margin:auto;padding:16px}
+a{color:var(--s1)} h1{font-size:1.5em;margin:.3em 0} h2{font-size:1.15em;margin:1.6em 0 .4em}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0;padding:10px;background:var(--surface-2);border-radius:8px}
+.controls label{display:flex;flex-direction:column;font-size:.85em;color:var(--text-secondary);gap:4px}
+select{font-size:1em;padding:4px 6px;border-radius:6px;border:1px solid var(--axis);background:var(--surface-1);color:var(--text-primary)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+.kpi div{background:var(--surface-2);border-radius:8px;padding:10px;font-size:.85em;color:var(--text-secondary)}
+.kpi b{display:block;font-size:1.6em;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:baseline}
+table{border-collapse:collapse;font-size:.88em;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--grid);padding:5px 7px;text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left} tr.sum td{font-weight:600;background:var(--surface-2)} tr.rest td{color:var(--text-secondary);font-size:.92em}
+.tw{overflow-x:auto} .note{font-size:.85em;color:var(--text-secondary)} .flag{color:var(--text-secondary);font-size:.8em}
+.legend{font-size:.85em;color:var(--text-secondary);margin:4px 0} .legend span{margin-right:14px}
+svg{display:block;width:100%;height:auto;overflow:visible} svg text{fill:var(--text-secondary);font-size:11px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--axis);border-radius:6px;padding:6px 8px;font-size:12px;box-shadow:0 2px 8px #0003;display:none;white-space:nowrap;z-index:9}
+.faster{color:var(--faster)} .slower{color:var(--slower)}
+:root[data-theme=dark] .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#262626;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#333;--axis:#555;
+ --s1:#338ced;--s2:#e76624;--neutral:#6b6b6b;--faster:#338ced;--slower:#eb6263}
+</style></head><body class="viz-root"><main>
+<p><a href="../">← ライド一覧</a></p>
+<h1 id="title"></h1>
+<p class="note" id="lead"></p>
+<div class="controls">
+ <label>対象ライド<select id="selA"></select></label>
+ <label>比較する相手<select id="selB"></select></label>
+</div>
+<div class="kpi" id="kpi"></div>
+
+<h2>区間タイムの差（対象 − 比較）</h2>
+<p class="note">左（青）に伸びるほど対象ライドが速い区間です。</p>
+<div id="chDiff"></div>
+
+<h2>区間別タイム</h2>
+<div class="tw"><table id="tbl"></table></div>
+<p class="note">向かい風は気象庁MSM（Open-Meteo）を通過時刻・地点に補間し、自転車の高さ補正 ×0.65 をかけた走行中の平均（m/s）。正が向かい風、負が追い風。</p>
+
+<h2>区間平均速度</h2>
+<div class="legend" id="lgSpeed"></div>
+<div id="chSpeed"></div>
+
+<h2>区間ごとの向かい風</h2>
+<div class="legend" id="lgWind"></div>
+<div id="chWind"></div>
+
+<h2>これまでの推移</h2>
+<div class="controls"><label>区間<select id="selSec"></select></label></div>
+<div class="legend" id="lgTrend"></div>
+<div id="chTrend"></div>
+<p class="note">白抜きの点は寄り道などで区間距離がいつもより5%以上長かった回で、ベスト・平均の計算から外しています。</p>
+
+<h2>このページについて</h2>
+<p class="note" id="about"></p>
+</main><div class="tip" id="tip"></div>
+<script>
+const D=__DATA__;
+const $=id=>document.getElementById(id);
+const SEC=D.course.sections, NS=SEC.length, half=NS/2;
+const fmt=s=>{if(s==null||isNaN(s))return"―";s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`:`${m}:${String(x).padStart(2,"0")}`};
+const fdiff=s=>s==null?"―":(s<0?"−":s>0?"+":"±")+fmt(Math.abs(s));
+const f1=(x,n=1)=>x==null||isNaN(x)?"―":x.toFixed(n);
+const sum=(a,k)=>a.reduce((t,x)=>t+(x[k]??0),0);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+// 日付ラベル（同じ日に2本あれば時刻をつける）
+const cnt={};D.rides.forEach(r=>{const d=r.start_jst.slice(0,10);cnt[d]=(cnt[d]||0)+1});
+D.rides.forEach(r=>{const d=r.start_jst.slice(0,10);r.label=cnt[d]>1?r.start_jst:d});
+// 寄り道の判定: 区間距離が中央値より5%以上長い
+const med=a=>{a=[...a].sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2};
+const medKm=SEC.map((_,i)=>med(D.rides.map(r=>r.sections[i].km)));
+D.rides.forEach(r=>{r.sections.forEach((s,i)=>s.detour=s.km>medKm[i]*1.05);r.detour=r.sections.some(s=>s.detour)});
+// 区間ベスト（合成）・平均
+function virt(kind){
+ const secs=SEC.map((_,i)=>{const v=D.rides.map(r=>r.sections[i]).filter(s=>!s.detour);
+  if(kind==="best"){const b=v.reduce((a,s)=>s.moving_s<a.moving_s?s:a);const who=D.rides.find(r=>r.sections[i]===b);return{...b,from:who.label}}
+  const avg=k=>{const x=v.map(s=>s[k]).filter(y=>y!=null);return x.length?x.reduce((a,b)=>a+b,0)/x.length:null};
+  return{km:avg("km"),moving_s:avg("moving_s"),kmh:avg("kmh"),headwind:avg("headwind"),wind:avg("wind"),stop_s:avg("stop_s")}});
+ const rests=kind==="avg"?D.rides[0].rests.map((_,i)=>D.rides.reduce((a,r)=>a+r.rests[i],0)/D.rides.length):null;
+ return{label:kind==="best"?"区間ベスト（合成）":"平均（寄り道を除く）",virtual:true,sections:secs,rests,moving_s:sum(secs,"moving_s"),km:sum(secs,"km")}}
+const VB=virt("best"), VA=virt("avg");
+// セレクタ
+const rides=[...D.rides].reverse(); // 新しい順
+const nm=r=>r.label+(r.detour?"（寄り道あり）":"");
+rides.forEach((r,i)=>$("selA").add(new Option(nm(r),i)));
+function fillB(){const a=+$("selA").value, cur=$("selB").value;$("selB").innerHTML="";
+ $("selB").add(new Option("前回","prev"));$("selB").add(new Option("区間ベスト（合成）","best"));$("selB").add(new Option("平均（寄り道を除く）","avg"));
+ rides.forEach((r,i)=>{if(i!==a)$("selB").add(new Option(nm(r),i))});
+ if([...$("selB").options].some(o=>o.value===cur))$("selB").value=cur}
+function getB(){const v=$("selB").value,a=+$("selA").value;if(v==="best")return VB;if(v==="avg")return VA;if(v==="prev")return rides[a+1]||null;return rides[+v]}
+$("selSec").add(new Option("往復合計","all"));$("selSec").add(new Option("往路合計","out"));$("selSec").add(new Option("復路合計","back"));
+SEC.forEach((s,i)=>$("selSec").add(new Option(`${s.label}（${s.frm}→${s.to}）`,i)));
+// ツールチップ
+const tip=$("tip");
+function bindTip(el){el.addEventListener("mousemove",e=>{const t=e.target.closest("[data-tip]");if(!t){tip.style.display="none";return}
+ tip.innerHTML=t.dataset.tip;tip.style.display="block";const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+14,innerWidth-w-8)+"px";tip.style.top=(e.clientY+14)+"px"});
+ el.addEventListener("mouseleave",()=>tip.style.display="none")}
+const legend=(A,B,extra="")=>`<span><i class="sw" style="background:var(--s1)"></i>対象 ${A.label}</span>`+(B?`<span><i class="sw" style="background:var(--s2)"></i>比較 ${B.label}</span>`:"")+extra;
+// 横棒の差分チャート
+function diffChart(A,B){if(!B){$("chDiff").innerHTML=`<p class="note">比較する相手がありません。</p>`;return}
+ const W=640,rowH=30,L=150,R=70,H=NS*rowH+24;
+ const d=SEC.map((_,i)=>A.sections[i].moving_s-B.sections[i].moving_s);
+ const mx=Math.max(60,...d.map(x=>Math.abs(x)));const cx=L+(W-L-R)/2,sc=(W-L-R)/2/mx;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="区間タイムの差">`;
+ const step=mx>900?600:mx>360?180:60;
+ for(let v=-Math.floor(mx/step)*step;v<=mx;v+=step){const x=cx+v*sc;s+=`<line x1="${x}" x2="${x}" y1="0" y2="${NS*rowH}" stroke="var(--grid)"/><text x="${x}" y="${NS*rowH+14}" text-anchor="middle">${v?fdiff(v):"0"}</text>`}
+ d.forEach((v,i)=>{const y=i*rowH+5,h=rowH-10;s+=`<text x="${L-8}" y="${y+h/2+4}" text-anchor="end" style="fill:var(--text-primary)">${SEC[i].label} ${SEC[i].frm}→${SEC[i].to}</text>`;
+  const w=Math.max(2,Math.abs(v)*sc),x=v<0?cx-w:cx;const col=v<0?"var(--faster)":"var(--slower)";
+  s+=`<g data-tip="${esc(`<b>${SEC[i].label}</b><br>対象 ${fmt(A.sections[i].moving_s)} / 比較 ${fmt(B.sections[i].moving_s)}<br>差 ${fdiff(v)}${B.sections[i].from?"<br>ベスト: "+B.sections[i].from:""}`)}"><rect x="${L}" y="${y-4}" width="${W-L-R}" height="${h+8}" fill="transparent"/>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${col}"/>
+  <text x="${v<0?x-6:x+w+6}" y="${y+h/2+4}" text-anchor="${v<0?"end":"start"}" style="fill:var(--text-primary)">${fdiff(v)}</text></g>`});
+ s+=`<line x1="${cx}" x2="${cx}" y1="0" y2="${NS*rowH}" stroke="var(--axis)"/></svg>`;$("chDiff").innerHTML=s}
+// 縦のグループ棒（2系列）
+function groupBars(el,lg,key,unit,A,B,signed){const W=640,H=240,L=40,T=26,Bm=30,pw=W-L-10,ph=H-T-Bm;
+ const vals=[...A.sections.map(s=>s[key]),...(B?B.sections.map(s=>s[key]):[])].filter(v=>v!=null);
+ if(!vals.length){$(el).innerHTML=`<p class="note">データがありません。</p>`;$(lg).innerHTML="";return}
+ let lo,hi;if(signed){const m=Math.max(...vals.map(Math.abs),0.5);lo=-Math.ceil(m*2)/2;hi=-lo}else{lo=Math.max(0,Math.floor(Math.min(...vals)/2-1)*2);hi=Math.ceil(Math.max(...vals)/2+0.5)*2}
+ const y=v=>T+ph*(1-(v-lo)/(hi-lo));const gw=pw/NS,bw=Math.min(24,gw/3);
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;const tk=Array.from({length:5},(_,i)=>lo+(hi-lo)*i/4);
+ tk.forEach(v=>s+=`<line x1="${L}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${f1(v)}</text>`);
+ const base=signed?y(0):y(lo);
+ SEC.forEach((sec,i)=>{const gx=L+gw*i+gw/2;s+=`<text x="${gx}" y="${H-Bm+16}" text-anchor="middle">${sec.label}</text>`;
+  [[A,"var(--s1)",-1],[B,"var(--s2)",1]].forEach(([R,c,o])=>{if(!R)return;const v=R.sections[i][key];if(v==null)return;
+   const x=gx+(o<0?-bw-1:1),yy=Math.min(y(v),base),h=Math.max(1,Math.abs(y(v)-base));
+   s+=`<g data-tip="${esc(`<b>${sec.label}</b> ${R.label}<br>${f1(v,2)} ${unit}`)}"><rect x="${x-1}" y="${T}" width="${bw+2}" height="${ph}" fill="transparent"/><rect x="${x}" y="${yy}" width="${bw}" height="${h}" rx="3" fill="${c}"/></g>`})});
+ s+=`<line x1="${L}" x2="${W-10}" y1="${base}" y2="${base}" stroke="var(--axis)"/><text x="${L-6}" y="${T-12}" text-anchor="end">${unit}</text>`;
+ if(signed)s+=`<text x="${W-10}" y="${T+10}" text-anchor="end">↑向かい風</text><text x="${W-10}" y="${T+ph-4}" text-anchor="end">↓追い風</text>`;
+ $(el).innerHTML=s+`</svg>`;$(lg).innerHTML=legend(A,B)}
+// 推移（日付順の折れ線＋点）
+function trend(A,B){const sel=$("selSec").value;
+ const pick=r=>sel=="all"?r.sections:sel=="out"?r.sections.slice(0,half):sel=="back"?r.sections.slice(half):[r.sections[+sel]];
+ const val=r=>sum(pick(r),"moving_s"),det=r=>pick(r).some(s=>s.detour);
+ const W=640,H=260,L=56,T=14,Bm=30,pw=W-L-14,ph=H-T-Bm;const rs=D.rides;
+ const ok=rs.filter(r=>!det(r)).map(val);let lo=Math.min(...ok),hi=Math.max(...ok);
+ const st=[30,60,120,300,600,900,1800].find(x=>(hi-lo)/x<=6)||3600;lo=Math.floor((lo-st*0.3)/st)*st;hi=Math.ceil((hi+st*0.3)/st)*st;
+ const day=r=>Date.parse(r.start_jst.slice(0,10));const t0=day(rs[0]),t1=day(rs[rs.length-1]);
+ const x=r=>L+pw*(day(r)-t0)/Math.max(1,t1-t0),y=v=>T+ph*(1-(Math.min(Math.max(v,lo),hi)-lo)/(hi-lo));
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+ for(let v=lo;v<=hi;v+=st){s+=`<line x1="${L}" x2="${W-14}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`}
+ const d0=new Date(t0);for(let d=new Date(d0.getFullYear(),d0.getMonth()+1,1);d.getTime()<=t1;d.setMonth(d.getMonth()+1)){const xx=L+pw*(d.getTime()-t0)/(t1-t0);
+  if(d.getMonth()%2==0)s+=`<text x="${xx}" y="${H-Bm+16}" text-anchor="middle">${d.getMonth()===0?d.getFullYear()+"/":""}${d.getMonth()+1}月</text>`;s+=`<line x1="${xx}" x2="${xx}" y1="${H-Bm}" y2="${H-Bm+4}" stroke="var(--axis)"/>`}
+ const pts=rs.filter(r=>!det(r));s+=`<polyline fill="none" stroke="var(--neutral)" stroke-width="2" points="${pts.map(r=>x(r)+","+y(val(r))).join(" ")}"/>`;
+ if(B&&B.virtual){const v=val(B);s+=`<line x1="${L}" x2="${W-14}" y1="${y(v)}" y2="${y(v)}" stroke="var(--s2)" stroke-width="2" stroke-dasharray="5 4"/><text x="${W-14}" y="${y(v)+15}" text-anchor="end" style="fill:var(--text-primary)">${B.label} ${fmt(v)}</text>`}
+ const order=[...rs.filter(r=>r!==A&&r!==B),...rs.filter(r=>r===B),...rs.filter(r=>r===A)];
+ order.forEach(r=>{const isA=r===A,isB=r===B,v=val(r),dd=det(r);const c=isA?"var(--s1)":isB?"var(--s2)":"var(--neutral)",rad=isA||isB?6:4;
+  s+=`<g data-tip="${esc(`<b>${r.label}</b><br>${fmt(v)}${dd?"（寄り道あり）":""}`)}"><circle cx="${x(r)}" cy="${y(v)}" r="12" fill="transparent"/><circle cx="${x(r)}" cy="${y(v)}" r="${rad}" fill="${dd?"var(--surface-1)":c}" stroke="${dd?c:"var(--surface-1)"}" stroke-width="2"/></g>`;
+  if(isA||isB)s+=`<text x="${x(r)}" y="${y(v)-10}" text-anchor="middle" style="fill:var(--text-primary)">${fmt(v)}</text>`});
+ $("chTrend").innerHTML=s+`</svg>`;
+ $("lgTrend").innerHTML=legend(A,B,`<span><i class="sw" style="background:var(--neutral)"></i>その他の回</span><span>下にいくほど速い</span>`)}
+function table(A,B){const c=(a,b)=>{if(a==null||b==null)return"―";const d=a-b;return`<span class="${d<0?"faster":d>0?"slower":""}">${fdiff(d)}</span>`};
+ let h=`<tr><th>区間</th><th>距離</th><th>対象</th><th>比較</th><th>差</th><th>速度 対象</th><th>速度 比較</th><th>向かい風 対象</th><th>向かい風 比較</th><th>途中停車 対象</th></tr>`;
+ const row=(name,km,a,b,va,vb,wa,wb,st,cls="")=>`<tr class="${cls}"><td>${name}</td><td>${f1(km,1)} km</td><td>${fmt(a)}</td><td>${fmt(b)}</td><td>${c(a,b)}</td><td>${f1(va)}</td><td>${f1(vb)}</td><td>${f1(wa,2)}</td><td>${f1(wb,2)}</td><td>${fmt(st)}</td></tr>`;
+ const part=(i0,i1,name)=>{const as=A.sections.slice(i0,i1),bs=B?B.sections.slice(i0,i1):null;const km=sum(as,"km"),ma=sum(as,"moving_s"),mb=bs?sum(bs,"moving_s"):null;
+  return row(name,km,ma,mb,km/ma*3600,bs?sum(bs,"km")/mb*3600:null,null,null,sum(as,"stop_s"),"sum")};
+ const cpn=SEC.map(s=>s.to);
+ const rest=i=>`<tr class="rest"><td colspan="2">　${esc(cpn[i])}で休憩</td><td>${fmt(A.rests?A.rests[i]:null)}</td><td>${fmt(B&&B.rests?B.rests[i]:null)}</td><td colspan="6"></td></tr>`;
+ SEC.forEach((s,i)=>{const a=A.sections[i],b=B?B.sections[i]:null;
+  h+=row(`${s.label} <span class="flag">${s.frm}→${s.to}${a.detour?"・寄り道":""}${b&&b.detour?"・比較は寄り道":""}</span>`,a.km,a.moving_s,b?b.moving_s:null,a.kmh,b?b.kmh:null,a.headwind,b?b.headwind:null,a.stop_s);
+  if(i<NS-1)h+=rest(i);if(i===half-1)h+=part(0,half,"往路合計")});
+ h+=part(half,NS,"復路合計")+part(0,NS,"往復合計");
+ const tr=R=>R&&R.rests?R.rests.reduce((a,b)=>a+b,0):null;
+ h+=`<tr class="rest"><td colspan="2">　休憩の合計</td><td>${fmt(tr(A))}</td><td>${fmt(tr(B))}</td><td colspan="6"></td></tr>`;$("tbl").innerHTML=h}
+function kpi(A,B){const d=B?A.moving_s-B.moving_s:null;
+ const card=(R,c,who)=>`<div><i class="sw" style="background:${c}"></i>${who} ${R.label}<b>${fmt(R.moving_s)}</b>${f1(R.km,1)} km・${f1(R.km/R.moving_s*3600,2)} km/h${R.cad?"・"+R.cad+" rpm":""}</div>`;
+ let s=card(A,"var(--s1)","対象");
+ if(B)s+=card(B,"var(--s2)","比較")+`<div>タイム差<b class="${d<0?"faster":d>0?"slower":""}">${fdiff(d)}</b>${f1(Math.abs(d)/B.moving_s*100,2)}% ${d<0?"短縮":d>0?"遅い":""}</div>`;
+ s+=`<div>区間ベストをつなぐと<b>${fmt(VB.moving_s)}</b>寄り道を除く各区間の最速の合計</div>`;$("kpi").innerHTML=s}
+function render(){const A=rides[+$("selA").value],B=getB();kpi(A,B);diffChart(A,B);table(A,B);
+ groupBars("chSpeed","lgSpeed","kmh","km/h",A,B,false);groupBars("chWind","lgWind","headwind","m/s",A,B,true);trend(A,B)}
+$("title").textContent=D.course.name+" 区間タイム比較";
+$("lead").textContent=`同じコースを走った ${D.rides.length} 回（${D.rides[0].label} 〜 ${D.rides[D.rides.length-1].label}）を、チェックポイントで区切った区間の走行時間で比べます。`;
+$("about").innerHTML=`区間タイムは停車中を除く走行時間です（${D.rule}）。Brytonの表示とは数十秒〜数分ずれることがあります。区間の境目は各チェックポイントの半径150m以内で最も近づいた時点。半径150m以内での停車は「休憩」、それ以外の停車（信号など）は「途中停車」として分けています。${esc(D.course.note)}<br>データ: <a href="splits.csv">splits.csv</a>（区間ごとの集計のみ。位置情報は含みません）`;
+$("selA").onchange=()=>{fillB();render()};$("selB").onchange=render;$("selSec").onchange=render;
+fillB();["chDiff","chSpeed","chWind","chTrend"].forEach(id=>bindTip($(id)));render();
+</script></body></html>
