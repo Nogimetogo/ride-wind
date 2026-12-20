@@ -303,12 +303,13 @@ def build(args):
         build_wind_map.build(os.path.join(args.out, "ride_with_wind.csv"), grid,
                              os.path.join(args.out, "wind_map.html"), args.title + "（風マップ）")
         has_map = True
-    if has_map:  # 地図の欄を、風の動き＋自転車の位置を再生できる風マップに置き換える（ページ内で操作）
+    if has_map:  # 地図の欄に、風の動き＋自転車の位置を再生できる風マップをそのまま組み込む（ページ内で操作）
+        css, markup, script = build_wind_map.parts(os.path.join(args.out, "ride_with_wind.csv"), grid)
         a, b = html.index("<!--MAP-->"), html.index("<!--/MAP-->") + len("<!--/MAP-->")
         html = (html[:a] + '<h2>地図（風の動きと自転車の位置）</h2>\n'
                 '<p class="note">▶ 再生で、その時刻の風（線の色＝風速）と自転車の位置が動きます。スライダーで時刻を動かせます。'
-                '<a href="wind_map.html">全画面で開く</a></p>\n'
-                '<iframe class="windmap" src="wind_map.html?embed=1" title="風の動きと自転車の位置" loading="lazy"></iframe>' + html[b:])
+                '<a href="wind_map.html">全画面で開く</a></p>\n' + css + "\n" + markup + html[b:])
+        html = html.replace("</body></html>", script + "\n</body></html>")
     with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(html)
     return s
@@ -368,7 +369,7 @@ $('o2').textContent=p1.toFixed(0)+' W（'+(p1-p0>=0?'+':'')+(p1-p0).toFixed(0)+'
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const segs={segs};
-if(document.getElementById('map')){{
+if(!document.querySelector('.wm')){{
 const map=L.map('map',{{scrollWheelZoom:false}});
 L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{{z}}/{{x}}/{{y}}.png',{{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'}}).addTo(map);
 const col=h=>h>0.3?'{c_head}':(h<-0.3?'{c_tail}':'{c_calm}');
