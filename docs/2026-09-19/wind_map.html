@@ -2,39 +2,41 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>2026-09-19 ライド × 風（風マップ）</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script>const EMBED=/[?&]embed\b/.test(location.search);if(EMBED)document.documentElement.classList.add('embed');</script>
 <style>
-:root{--ink:#202020;--muted:#77736d;--line:#e1ded8;--panel:rgba(247,247,245,.94);--sans:"Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic",YuGothic,sans-serif;--serif:Georgia,"Times New Roman",serif}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;font:15px/1.5 var(--sans);color:var(--ink);background:#f7f7f5}
-#map{position:absolute;inset:0 0 auto 0;height:calc(100% - 132px);background:#e9e8e4}
-.leaflet-tile-pane{filter:grayscale(1) contrast(1.02)}
-.leaflet-container{font-family:var(--sans)}
-#wind{position:absolute;left:0;top:0;pointer-events:none}
-header{position:absolute;z-index:600;left:58px;top:12px;background:var(--panel);padding:10px 16px 10px;box-shadow:0 12px 32px rgba(20,18,15,.14);max-width:calc(100% - 70px);backdrop-filter:blur(6px)}
-header .nav{font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px;color:var(--muted)}
-header .nav a{color:var(--muted);text-decoration:none;margin-right:14px}header .nav a:hover{color:var(--ink)}
-header .nav .b{color:var(--ink);text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
-header h1{font-size:17px;font-weight:400;margin:0;letter-spacing:.02em}
-header p.src{margin:2px 0 0;font:italic 12px var(--serif);color:var(--muted)}
-#legend{position:absolute;z-index:600;right:12px;top:12px;background:var(--panel);padding:10px 12px;font-size:11.5px;color:var(--muted);box-shadow:0 12px 32px rgba(20,18,15,.14)}
-#legend .bar{width:160px;height:6px;margin:6px 0 3px}
-#legend .ticks{display:flex;justify-content:space-between}
-#panel{position:absolute;left:0;right:0;bottom:0;height:132px;background:#f7f7f5;border-top:1px solid var(--line);padding:12px 20px;display:grid;grid-template-rows:auto auto;gap:8px}
-.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-button,select{font:inherit;font-size:14px;height:40px;border-radius:0;border:1px solid var(--line);background:#fff;color:var(--ink);padding:0 14px;cursor:pointer}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#play{min-width:96px;background:var(--ink);color:#fff;border-color:var(--ink);letter-spacing:.06em}
-#slider{flex:1;min-width:200px;height:40px;accent-color:var(--ink)}
-#clock{font-size:24px;font-variant-numeric:tabular-nums;font-weight:300;white-space:nowrap;letter-spacing:.02em}
-.stats{display:flex;gap:22px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
-.stats div{white-space:nowrap}.stats b{font-size:18px;font-weight:400;color:var(--ink)}
-.hw-pos{color:#b4493b!important}.hw-neg{color:#3e7a69!important}
-.embed header{display:none}.embed #legend{top:10px}
-@media(max-width:600px){#panel{height:220px}#map{height:calc(100% - 220px)}.stats{gap:10px;font-size:13px}.stats b{font-size:15px}#legend{font-size:11px;padding:6px 8px}#legend .bar{width:120px}}
+.wm{--ink:#202020;--muted:#77736d;--line:#e1ded8;--panel:rgba(247,247,245,.94);--wsans:"Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic",YuGothic,sans-serif;
+ position:relative;height:700px;font:15px/1.5 var(--wsans);color:var(--ink);background:#f7f7f5;box-shadow:0 12px 32px rgba(20,18,15,.10)}
+.wm *{box-sizing:border-box;min-width:0}
+.wm #map{position:absolute;left:0;right:0;top:0;bottom:132px;height:auto;background:#e9e8e4;box-shadow:none}
+.wm .leaflet-tile-pane{filter:grayscale(1) contrast(1.02)}
+.wm .leaflet-container{font-family:var(--wsans)}
+.wm #wind{position:absolute;left:0;top:0;pointer-events:none}
+.wm #legend{position:absolute;z-index:600;right:12px;top:12px;background:var(--panel);padding:10px 12px;font-size:11.5px;line-height:1.5;color:var(--muted);box-shadow:0 12px 32px rgba(20,18,15,.14)}
+.wm #legend .bar{width:160px;height:6px;margin:6px 0 3px}
+.wm #legend .ticks{display:flex;justify-content:space-between}
+.wm #panel{position:absolute;left:0;right:0;bottom:0;height:132px;background:#f7f7f5;border-top:1px solid var(--line);padding:12px 20px;display:grid;grid-template-rows:auto auto;gap:8px}
+.wm .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wm button,.wm select{font:inherit;font-size:14px;height:40px;margin:0;border-radius:0;border:1px solid var(--line);background:#fff;color:var(--ink);padding:0 14px;cursor:pointer;width:auto}
+.wm button:focus-visible,.wm select:focus-visible,.wm input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wm #play{min-width:96px;background:var(--ink);color:#fff;border-color:var(--ink);letter-spacing:.06em}
+.wm #slider{flex:1;min-width:200px;height:40px;margin:0;accent-color:var(--ink)}
+.wm #clock{font-size:24px;font-variant-numeric:tabular-nums;font-weight:300;white-space:nowrap;letter-spacing:.02em}
+.wm label{font-size:14px;white-space:nowrap}
+.wm .stats{display:flex;gap:22px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
+.wm .stats div{white-space:nowrap}.wm .stats b{font-size:18px;font-weight:400;color:var(--ink)}
+.wm .hw-pos{color:#b4493b!important}.wm .hw-neg{color:#3e7a69!important}
+@media(max-width:600px){.wm{height:820px}.wm #panel{height:290px}.wm #map{bottom:290px}.wm .stats{gap:10px;font-size:13px}.wm .stats b{font-size:15px}.wm #legend{font-size:11px;padding:6px 8px}.wm #legend .bar{width:120px}.wm #slider{min-width:100%}}
+</style>
+<style>
+html,body{margin:0;height:100%;background:#f7f7f5}
+body>.wm{position:fixed;inset:0;height:auto;box-shadow:none}
+.wmh{position:fixed;z-index:700;left:58px;top:12px;background:rgba(247,247,245,.94);padding:10px 16px;box-shadow:0 12px 32px rgba(20,18,15,.14);max-width:calc(100% - 70px);font:15px/1.5 "Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic",sans-serif;color:#202020}
+.wmh .nav{font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px;color:#77736d}
+.wmh .nav a{color:#77736d;text-decoration:none;margin-right:14px}.wmh .nav a:hover{color:#202020}
+.wmh .nav .b{color:#202020;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
+.wmh h1{font-size:17px;font-weight:400;margin:0;letter-spacing:.02em}
+.wmh p.src{margin:2px 0 0;font:italic 12px Georgia,"Times New Roman",serif;color:#77736d}
 </style></head><body>
-<div id="map"></div>
-<header><p class="nav"><a class="b" href="../">Ride × Wind</a><a href="./">← Ride report</a></p><h1>2026-09-19 ライド × 風（風マップ）</h1><p class="src">風: Open-Meteo（気象庁MSM・約5km格子・毎時値を時刻補間）地上10m</p></header>
+<div class="wm"><div id="map"></div>
 <div id="legend">風の線の色＝風速（地上10m）<div class="bar" id="lbar"></div><div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4 m/s</span></div>
 <div style="margin-top:8px">走った軌跡の色：<span id="tname"></span><div class="bar" id="tbar"></div><div class="ticks" id="tticks"></div></div></div>
 <div id="panel">
@@ -51,7 +53,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <div>風 <b id="sWind">-</b></div><div>向かい風成分 <b id="sHw">-</b> m/s</div>
   <div class="pw">推定出力 <b id="sPw">-</b> W</div><div class="pw">うち風の影響 <b id="sPl">-</b> W</div>
  </div>
-</div>
+</div></div>
+<header class="wmh"><p class="nav"><a class="b" href="../">Ride × Wind</a><a href="./">← Ride report</a></p><h1>2026-09-19 ライド × 風（風マップ）</h1><p class="src">風: Open-Meteo（気象庁MSM・約5km格子・毎時値を時刻補間）地上10m</p></header>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
@@ -62,7 +65,7 @@ const stops=[[0,[59,130,246]],[1,[34,197,194]],[2,[132,204,22]],[3,[250,204,21]]
 function wcol(s){if(s<=0)return stops[0][1];for(let k=1;k<stops.length;k++){if(s<=stops[k][0]){const a=stops[k-1],b=stops[k],f=(s-a[0])/(b[0]-a[0]);return a[1].map((v,i)=>Math.round(v+(b[1][i]-v)*f));}}return stops[stops.length-1][1];}
 document.getElementById('lbar').style.background='linear-gradient(90deg,'+stops.map(s=>'rgb('+s[1].join(',')+')').join(',')+')';
 // ---- 地図 ----
-const map=L.map('map',{zoomControl:true,scrollWheelZoom:!EMBED});
+const map=L.map('map',{zoomControl:true,scrollWheelZoom:!document.querySelector('main .wm')});
 L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'}).addTo(map);
 const pts=R.lat.map((a,i)=>[a,R.lon[i]]);
 // まだ走っていない部分は灰色、走った部分は選んだ項目で色分け
@@ -152,4 +155,5 @@ function loop(ts){const dt=lastTs?Math.min((ts-lastTs)/1000,0.1):0;lastTs=ts;
  step();requestAnimationFrame(loop);}
 resize();setIdx(0);requestAnimationFrame(loop);
 }
-</script></body></html>
+</script>
+</body></html>
