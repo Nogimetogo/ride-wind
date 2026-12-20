@@ -1,0 +1,54 @@
+# Bryton Active から新しいライドを取り込み、風データ・分析ページを更新して main に push する。
+# 必要な Secrets（Settings → Secrets and variables → Actions）:
+#   BRYTON_EMAIL, BRYTON_PASSWORD … Bryton Active のログイン情報
+#   PRIVACY_ZONES（任意）… 公開しない固定ゾーンの CSV（lat,lon,radius_m の見出し行つき）
+name: Bryton 自動取り込み
+
+on:
+  schedule:
+    - cron: "0 9 * * *"   # 18:00 JST
+    - cron: "0 14 * * *"  # 23:00 JST
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Bryton から見る直近のアクティビティ数"
+        default: "30"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bryton-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: 日本語フォント
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - run: pip install -r requirements.txt
+      - name: 取り込み
+        id: imp
+        env:
+          BRYTON_EMAIL: ${{ secrets.BRYTON_EMAIL }}
+          BRYTON_PASSWORD: ${{ secrets.BRYTON_PASSWORD }}
+          PRIVACY_ZONES: ${{ secrets.PRIVACY_ZONES }}
+          MPLBACKEND: Agg
+        run: python tools/auto_import.py --limit "${{ github.event.inputs.limit || '30' }}"
+      - name: commit & push
+        if: always()
+        run: |
+          git add data docs
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Bryton から自動取り込み ${{ steps.imp.outputs.new || '（記録のみ）' }}"
+          git push

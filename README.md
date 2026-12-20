@@ -38,3 +38,21 @@ bash tools/build_public.sh <公開リポジトリのパス> 500
 - `tools/privacy_trim.py` … プライバシーゾーンの除去
 - `tools/make_index.py` … `docs/index.html`（ライド一覧）を生成。新しいページは `docs/<名前>/index.html` に置けば一覧に載る
 - Pages の設定: main ブランチの `/docs`
+
+## Bryton からの自動取り込み（GitHub Actions）
+`.github/workflows/bryton-import.yml` が毎日 18:00 / 23:00（日本時間）に `tools/auto_import.py` を実行し、新しいライドがあれば main に push する（Actions タブの「Run workflow」で手動実行も可）。
+1. Bryton Active から直近30件を見て、未取り込みのライドの FIT をダウンロード（`tools/bryton.py`、非公式の方法。[intervalssync](https://github.com/jorge-huxley/intervalssync) を参考）
+2. `tools/fit_to_ride.py` で 5秒間引きの ride.csv に変換（元データは一時フォルダのみ）
+3. `tools/fetch_wind.py` で Open-Meteo（MSM）の地点別 CSV と格子 JSON を取得。まだ揃っていなければ次回に回す
+4. プライバシーゾーンを除いて `data/<日付>/` に保存、`analyze_ride.py` で `docs/<日付>/` を作成
+5. 複数ライド比較・区間タイム比較（`course_splits.py --merge` で既存ページに追加）・一覧を更新
+
+取り込み済みの ID は `data/bryton_imported.json`。既存ライドと開始時刻が15分以内なら同じライドとみなす。
+
+必要な Secrets（Settings → Secrets and variables → Actions）:
+- `BRYTON_EMAIL` / `BRYTON_PASSWORD` … Bryton Active のログイン情報
+- `PRIVACY_ZONES`（任意）… 固定プライバシーゾーンの CSV（`lat,lon,radius_m` の見出し行つき）
+
+手元の FIT で試す: `python3 tools/auto_import.py --fit-dir <FITのフォルダ>`
+
+注意: 自動取り込みしたライドの元データ（自宅周辺を含む）はどこにも保存しない（Bryton には残る）。`build_public.sh` で作り直すと、自動取り込み分の区間タイム比較が元データ側のページで上書きされるので、作り直す前に元データ側にも追加しておくこと。
