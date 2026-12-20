@@ -303,9 +303,12 @@ def build(args):
         build_wind_map.build(os.path.join(args.out, "ride_with_wind.csv"), grid,
                              os.path.join(args.out, "wind_map.html"), args.title + "（風マップ）")
         has_map = True
-    if has_map:
-        html = html.replace("<!--WINDMAP-->",
-                            '<p><a class="cta" href="wind_map.html">▶ 風の動きと自転車の位置を時間スライダーで見る</a></p>')
+    if has_map:  # 地図の欄を、風の動き＋自転車の位置を再生できる風マップに置き換える（ページ内で操作）
+        a, b = html.index("<!--MAP-->"), html.index("<!--/MAP-->") + len("<!--/MAP-->")
+        html = (html[:a] + '<h2>地図（風の動きと自転車の位置）</h2>\n'
+                '<p class="note">▶ 再生で、その時刻の風（線の色＝風速）と自転車の位置が動きます。スライダーで時刻を動かせます。'
+                '<a href="wind_map.html">全画面で開く</a></p>\n'
+                '<iframe class="windmap" src="wind_map.html?embed=1" title="風の動きと自転車の位置" loading="lazy"></iframe>' + html[b:])
     with open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(html)
     return s
@@ -323,15 +326,14 @@ TEMPLATE = """<!DOCTYPE html>
 <p class="eyebrow">Ride report</p>
 <h1>{title}</h1>
 <p class="lead">{start} 〜 {end}（JST）／ 風データ: Open-Meteo Historical Forecast API（気象庁MSM・約5km格子・毎時）を通過時刻に補間。自転車の高さ補正 ×{hf}</p>
-<!--WINDMAP-->
 <div class="kpi">
 <div>距離<b>{dist_km} km</b></div><div>平均速度（移動中）<b>{avg_kmh} km/h</b></div>
 <div>平均風速（10m）<b>{wind_mean} m/s</b>最大 {wind_max}</div><div>平均向かい風成分<b>{hw_mean} m/s</b></div>
 <div>向かい風の時間<b>{hw_share} %</b></div><div>追い風の時間<b>{tw_share} %</b></div>
 <div>推定平均出力<b>{power_mean} W</b>無風なら {power_nowind_mean} W</div><div>風による出力増減<b>{wind_loss_mean} W</b>正＝風で余分に必要</div>
 <div>無風換算の平均速度<b>{nowind_kmh} km/h</b>実際 {seg_kmh} km/h</div><div>風による時間差<b>{wind_time_min} 分</b>正＝風で遅れた</div></div>
-<h2>地図（色＝向かい風成分）</h2>
-<div id="map" class="map"></div><p class="legend"><i class="sw" style="background:var(--head)"></i>向かい風　<i class="sw" style="background:var(--tail)"></i>追い風　<i class="sw" style="background:var(--calm)"></i>ほぼ無風（±0.3 m/s 以内）</p>
+<!--MAP--><h2>地図（色＝向かい風成分）</h2>
+<div id="map" class="map"></div><p class="legend"><i class="sw" style="background:var(--head)"></i>向かい風　<i class="sw" style="background:var(--tail)"></i>追い風　<i class="sw" style="background:var(--calm)"></i>ほぼ無風（±0.3 m/s 以内）</p><!--/MAP-->
 <h2>距離ごとの速度・風・標高</h2><div class="figure"><img src="{profile}" alt="距離ごとの速度・向かい風・推定出力・標高"></div>
 <h2>往路・復路</h2>
 <div class="tw"><table><tr><th></th><th>平均速度 km/h</th><th>平均向かい風 m/s</th><th>推定出力 W</th><th>風による増減 W</th><th>無風換算 km/h</th></tr>
@@ -366,11 +368,13 @@ $('o2').textContent=p1.toFixed(0)+' W（'+(p1-p0>=0?'+':'')+(p1-p0).toFixed(0)+'
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const segs={segs};
+if(document.getElementById('map')){{
 const map=L.map('map',{{scrollWheelZoom:false}});
 L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{{z}}/{{x}}/{{y}}.png',{{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'}}).addTo(map);
 const col=h=>h>0.3?'{c_head}':(h<-0.3?'{c_tail}':'{c_calm}');
 const b=[];segs.forEach(s=>{{L.polyline([[s[0],s[1]],[s[2],s[3]]],{{color:col(s[4]),weight:4,opacity:.95}}).addTo(map);b.push([s[0],s[1]]);}});
 map.fitBounds(b,{{padding:[20,20]}});
+}}
 </script></body></html>"""
 
 if __name__ == "__main__":

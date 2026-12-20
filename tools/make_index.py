@@ -105,17 +105,17 @@ out = f"""<!DOCTYPE html>
 </head><body>
 {theme.header("", "Rides")}
 <section class="hero"><canvas id="flow" aria-hidden="true"></canvas>
-<div class="copy"><h1>Ride × Wind</h1><p>Cycling logs × JMA wind model — {len(rides)} rides.</p></div>
+<div class="copy"><h1>Ride × Wind</h1><p>Cycling logs × JMA wind model.</p></div>
 <span class="scroll">Scroll ↓</span></section>
 <main class="page wide">
 <p class="lead">ロードバイクの走行記録（Bryton）に、気象庁MSMの風（Open-Meteo）を重ねて、向かい風・追い風が速度と推定出力にどう効いたかを見ています。</p>
-{'<h2>Analysis</h2><div class="cards">' + "".join(feat) + "</div>" if feat else ""}
 <h2>Rides</h2>
 <p class="note">見出しをクリックすると並べ替え（もう一度で逆順）。# は並べ替えた順位です。</p>
 <div class="tw"><table id="rank" class="rank"><thead><tr>{ths}</tr></thead><tbody>
 {chr(10).join(trs)}
 </tbody></table></div>
 <p class="note">移動時間・平均速度は 2 m/s 以上で動いていた時間で計算。最高速度は5秒サンプルの3点平均の最大。獲得標高はサイコンの標高を平滑化した上りの累積。推定出力・無風換算はパワーメーターではなく物理モデルの推定値（各ライドのページ参照）。風は地上10mの気象庁MSM、向かい風成分は自転車の高さ補正後で正＝向かい風。風の時間差は正＝風で遅れた分。プライバシー保護のため、スタート/ゴール地点の周辺は地図・データから除いています。</p>
+{'<h2>Analysis</h2><div class="cards">' + "".join(feat) + "</div>" if feat else ""}
 </main>
 {theme.footer()}
 {HERO_JS}

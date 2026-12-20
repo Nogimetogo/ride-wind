@@ -65,6 +65,8 @@ input[type=range]{accent-color:var(--ink)}
 
 /* ---- map ---- */
 .map{height:480px;background:var(--surface-2);box-shadow:var(--shadow)}
+.windmap{display:block;width:100%;height:680px;border:0;background:var(--surface-2);box-shadow:var(--shadow)}
+@media(max-width:600px){.windmap{height:640px}}
 .leaflet-tile-pane{filter:grayscale(1) contrast(1.02) brightness(1.02)}
 .leaflet-container{font-family:var(--sans)}
 .sw{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:baseline}
