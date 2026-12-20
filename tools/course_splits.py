@@ -3,6 +3,7 @@
 
 python3 tools/course_splits.py <ライドのディレクトリ> <コース定義JSON> <出力ディレクトリ>
   例: python3 tools/course_splits.py ../ride-wind-work/all_rides courses/hamura.json docs/course-hamura
+  --merge: 既存の splits.json に新しいライドだけ足す（元データ全部が手元にないとき。自動取り込みで使用）
 
 <ライドのディレクトリ>/<日付>/ride.csv（と wind_open-meteo.csv があれば風）を読み、
 出発 → CP… → 折り返し → …CP → 到着 の全チェックポイントを順に通ったライドだけを対象にする。
@@ -128,6 +129,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("rides"); ap.add_argument("course"); ap.add_argument("out")
     ap.add_argument("--height-factor", type=float, default=0.65)
+    ap.add_argument("--merge", action="store_true",
+                    help="出力先の既存 splits.json に、<ライドのディレクトリ> のライドを追加・上書きする（自動取り込み用）")
     a = ap.parse_args()
     course = json.load(open(a.course, encoding="utf-8"))
     rides = []
@@ -135,6 +138,11 @@ def main():
         r = analyze(os.path.dirname(dd), course, a.height_factor)
         if r:
             rides.append(r)
+    old = os.path.join(a.out, "splits.json")
+    if a.merge and os.path.exists(old):
+        new_days = {r["day"] for r in rides}
+        rides = [r for r in json.load(open(old, encoding="utf-8"))["rides"] if r["day"] not in new_days] + rides
+        rides.sort(key=lambda r: r["start_jst"])
     os.makedirs(a.out, exist_ok=True)
     payload = dict(course=dict(id=course["id"], name=course["name"], note=course.get("note", ""),
                                sections=section_names(course)),
