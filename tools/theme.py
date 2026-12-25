@@ -41,7 +41,7 @@ def header(root, active=None):
 
 def footer():
     return ('<footer class="site-footer"><span>風データ: Open-Meteo（気象庁MSM）／ 地図: OpenStreetMap・地理院タイル</span>'
-            '<span>Copyright 2026 Nogime togo</span></footer>')
+            '<span><a href="https://github.com/sponsors/Nogimetogo">Sponsor ♥</a>　Copyright 2026 Nogime togo</span></footer>')
 
 
 def mpl_style():
