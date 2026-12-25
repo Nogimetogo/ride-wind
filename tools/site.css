@@ -1,4 +1,4 @@
-/* Ride × Wind 共通スタイル（nogimetogo.com のトーンに合わせたモノトーン基調）
+/* Velo Ride Lab 共通スタイル（nogimetogo.com のトーンに合わせたモノトーン基調）
    全ページが docs/assets/site.css として読み込む。元ファイルは tools/site.css。 */
 :root{
   --bg:#f7f7f5; --ink:#202020; --muted:#77736d; --faint:#a9a59e; --line:#e1ded8;

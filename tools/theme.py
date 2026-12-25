@@ -4,7 +4,7 @@
 """
 import os, shutil
 
-SITE = "Ride × Wind"
+SITE = "Velo Ride Lab"
 TAGLINE = ("Ride | Wind | Data", "Cycling logs by Nogime togo")
 NAV = [("Rides", ""), ("Compare", "compare/"), ("Splits", "course-hamura/"), ("Portfolio", "https://nogimetogo.com/")]
 CSS_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site.css")

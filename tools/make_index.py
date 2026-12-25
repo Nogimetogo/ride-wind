@@ -105,7 +105,7 @@ out = f"""<!DOCTYPE html>
 </head><body>
 {theme.header("", "Rides")}
 <section class="hero"><canvas id="flow" aria-hidden="true"></canvas>
-<div class="copy"><h1>Ride × Wind</h1><p>Cycling logs × JMA wind model.</p></div>
+<div class="copy"><h1>{theme.SITE}</h1><p>Cycling logs × JMA wind model.</p></div>
 <span class="scroll">Scroll ↓</span></section>
 <main class="page wide">
 <p class="lead">ロードバイクの走行記録（Bryton）に、気象庁MSMの風（Open-Meteo）を重ねて、向かい風・追い風が速度と推定出力にどう効いたかを見ています。</p>

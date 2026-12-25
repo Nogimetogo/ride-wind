@@ -205,7 +205,7 @@ body>.wm{position:fixed;inset:0;height:auto;box-shadow:none}
 .wmh p.src{margin:2px 0 0;font:italic 12px Georgia,"Times New Roman",serif;color:#77736d}
 </style></head><body>
 __MARKUP__
-<header class="wmh"><p class="nav"><a class="b" href="../">Ride × Wind</a><a href="./">← Ride report</a></p><h1>__TITLE__</h1><p class="src">風: Open-Meteo（気象庁MSM・約5km格子・毎時値を時刻補間）地上10m</p></header>
+<header class="wmh"><p class="nav"><a class="b" href="../">Velo Ride Lab</a><a href="./">← Ride report</a></p><h1>__TITLE__</h1><p class="src">風: Open-Meteo（気象庁MSM・約5km格子・毎時値を時刻補間）地上10m</p></header>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 __SCRIPT__
 </body></html>"""
