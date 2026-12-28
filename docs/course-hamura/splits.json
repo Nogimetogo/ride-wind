@@ -2919,6 +2919,99 @@
     848,
     649
    ]
+  },
+  {
+   "day": "2026-12-28",
+   "start_jst": "2026-12-28 08:56",
+   "km": 97.03,
+   "moving_s": 14753,
+   "elapsed_s": 25936,
+   "kmh": 23.68,
+   "vmax": 43.6,
+   "cad": 82.0,
+   "temp": 8.5,
+   "has_wind": true,
+   "sections": [
+    {
+     "km": 21.65,
+     "moving_s": 3250,
+     "elapsed_s": 4733,
+     "stop_s": 140,
+     "kmh": 23.98,
+     "vmax": 34.2,
+     "cad": 79.0,
+     "climb_m": 203,
+     "headwind": 0.04,
+     "wind": 0.25
+    },
+    {
+     "km": 8.99,
+     "moving_s": 1232,
+     "elapsed_s": 1827,
+     "stop_s": 0,
+     "kmh": 26.27,
+     "vmax": 33.1,
+     "cad": 83.0,
+     "climb_m": 92,
+     "headwind": -0.3,
+     "wind": 0.57
+    },
+    {
+     "km": 16.48,
+     "moving_s": 2632,
+     "elapsed_s": 5325,
+     "stop_s": 1779,
+     "kmh": 22.53,
+     "vmax": 34.3,
+     "cad": 83.0,
+     "climb_m": 231,
+     "headwind": -0.38,
+     "wind": 0.91
+    },
+    {
+     "km": 19.43,
+     "moving_s": 3131,
+     "elapsed_s": 8030,
+     "stop_s": 4192,
+     "kmh": 22.34,
+     "vmax": 37.0,
+     "cad": 81.0,
+     "climb_m": 201,
+     "headwind": 0.57,
+     "wind": 1.43
+    },
+    {
+     "km": 8.66,
+     "moving_s": 1177,
+     "elapsed_s": 2089,
+     "stop_s": 84,
+     "kmh": 26.5,
+     "vmax": 43.6,
+     "cad": 82.0,
+     "climb_m": 80,
+     "headwind": 0.68,
+     "wind": 1.56
+    },
+    {
+     "km": 21.82,
+     "moving_s": 3331,
+     "elapsed_s": 3932,
+     "stop_s": 601,
+     "kmh": 23.58,
+     "vmax": 37.0,
+     "cad": 82.0,
+     "climb_m": 204,
+     "headwind": 0.17,
+     "wind": 1.18
+    }
+   ],
+   "rests": [
+    1343,
+    595,
+    914,
+    707,
+    828
+   ]
   }
  ],
  "rule": "走行時間 = 前後どちらかが 1 m/s 以上・間隔15秒以内のサンプル間の合計"
