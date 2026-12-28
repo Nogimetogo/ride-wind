@@ -3,6 +3,7 @@
 
 python3 tools/course_splits.py <ライドのディレクトリ> <コース定義JSON> <出力ディレクトリ>
   例: python3 tools/course_splits.py ../ride-wind-work/all_rides courses/hamura.json docs/course-hamura
+  コース定義の detours に書いた寄り道は、区間タイム・距離・合計から除いて集計する。
   --merge: 既存の splits.json に新しいライドだけ足す（元データ全部が手元にないとき。自動取り込みで使用）
 
 <ライドのディレクトリ>/<日付>/ride.csv（と wind_open-meteo.csv があれば風）を読み、
@@ -62,6 +63,27 @@ def boundaries(d, course):
     return idx, zones
 
 
+def cut_detour(d, course, day):
+    """コース定義の detours にある寄り道（累積距離 from_m〜to_m）を取り除き、時刻・距離を詰める。
+    返り値は (取り除いた後のデータ, 取り除いた量 or None)。風の計算に使う unix は実時刻のまま。"""
+    det = next((x for x in course.get("detours", []) if x["day"] == day), None)
+    if det is None:
+        return d, None
+    a = int((d.dist_m >= det["from_m"]).values.argmax())
+    b = int((d.dist_m >= det["to_m"]).values.argmax())
+    if b <= a:
+        sys.exit(f"{day}: detours の from_m / to_m が走行データの範囲にありません")
+    t, v = d.t_sec.values, d.speed_ms.values
+    dt = np.diff(t)[a:b]
+    mov = (np.maximum(v[a + 1:b + 1], v[a:b]) >= MOVE_MS) & (dt <= MAX_GAP)
+    cut = dict(name=det["name"], km=round(float(d.dist_m.values[b] - d.dist_m.values[a]) / 1000, 2),
+               moving_s=int(dt[mov].sum()), elapsed_s=int(t[b] - t[a]))
+    head, tail = d.iloc[:a + 1], d.iloc[b:].copy()
+    tail["t_sec"] -= t[b] - t[a]
+    tail["dist_m"] -= d.dist_m.values[b] - d.dist_m.values[a]
+    return pd.concat([head, tail], ignore_index=True), cut
+
+
 def section_names(course):
     cps = [c["name"] for c in course["checkpoints"]]
     turn = course["turn"]["name"]
@@ -83,6 +105,9 @@ def analyze(day_dir, course, hf):
     if has_wind:
         meta, wind = A.load_wind(wpath)
         d = A.attach_wind(d, meta, wind, hf)
+    d, cut = cut_detour(d, course, os.path.basename(day_dir.rstrip("/")))
+    if cut:
+        idx, zones = boundaries(d, course)
     t, v = d.t_sec.values, d.speed_ms.values
     dt = np.diff(t)
     mov = (np.maximum(v[1:], v[:-1]) >= MOVE_MS) & (dt <= MAX_GAP)
@@ -122,7 +147,7 @@ def analyze(day_dir, course, hf):
                 kmh=round(tot_km / tot_mov * 3600, 2), vmax=round(float(v.max()) * 3.6, 1),
                 cad=round(float(np.average(cad_all[cm], weights=dt[cm])), 0) if cm.any() else None,
                 temp=round(float(d.temp_c.mean()), 1) if "temp_c" in d else None,
-                has_wind=has_wind, sections=secs, rests=rests)
+                has_wind=has_wind, sections=secs, rests=rests, **({"excluded": cut} if cut else {}))
 
 
 def main():

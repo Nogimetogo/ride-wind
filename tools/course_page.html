@@ -48,6 +48,7 @@ __HEADER__
 <div class="legend" id="lgTrend"></div>
 <div id="chTrend"></div>
 <p class="note">白抜きの点は寄り道などで区間距離がいつもより5%以上長かった回で、ベスト・平均の計算から外しています。</p>
+<p class="note" id="cut"></p>
 
 <h2>このページについて</h2>
 <p class="note" id="about"></p>
@@ -79,9 +80,12 @@ function virt(kind){
  const rests=kind==="avg"?D.rides[0].rests.map((_,i)=>D.rides.reduce((a,r)=>a+r.rests[i],0)/D.rides.length):null;
  return{label:kind==="best"?"区間ベスト（合成）":"平均（寄り道を除く）",virtual:true,sections:secs,rests,moving_s:sum(secs,"moving_s"),km:sum(secs,"km")}}
 const VB=virt("best"), VA=virt("avg");
+const cuts=D.rides.filter(r=>r.excluded);
+if(cuts.length)$("cut").textContent="寄り道を除いて集計したライド: "+cuts.map(r=>`${r.label}（${r.excluded.name}、${f1(r.excluded.km)} km・${fmt(r.excluded.moving_s)}）`).join("、");
+else $("cut").remove();
 // セレクタ
 const rides=[...D.rides].reverse(); // 新しい順
-const nm=r=>r.label+(r.detour?"（寄り道あり）":"");
+const nm=r=>r.label+(r.detour?"（寄り道あり）":r.excluded?"（寄り道を除く）":"");
 rides.forEach((r,i)=>$("selA").add(new Option(nm(r),i)));
 function fillB(){const a=+$("selA").value, cur=$("selB").value;$("selB").innerHTML="";
  $("selB").add(new Option("前回","prev"));$("selB").add(new Option("区間ベスト（合成）","best"));$("selB").add(new Option("平均（寄り道を除く）","avg"));
