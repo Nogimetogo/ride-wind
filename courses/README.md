@@ -10,5 +10,6 @@ python3 tools/course_splits.py ../ride-wind-work/all_rides courses/hamura.json d
 - 出発→CP…→折り返し→…CP→到着 をすべて順に通り、出発と到着が2km以内のライドだけを対象にする。
 - 区間タイム = 走行時間（前後どちらかが1 m/s以上・間隔15秒以内）。CP半径内の停車は「休憩」、それ以外は「途中停車」。
 - 区間距離が全ライドの中央値より5%以上長い区間は「寄り道」とみなし、ベスト・平均から除く（ページ側で判定）。
+- 寄り道を除いて記録に入れたいライドは、コース定義の `detours` に `{"day", "name", "from_m", "to_m"}`（走行データの累積距離）を書く。その範囲を区間タイム・距離・合計から取り除き、ベスト・平均にも入れる。
 - 出力（index.html / splits.csv / splits.json）は区間集計だけで位置情報を含まないので、元データ（自宅周辺を含む）から作ったものをそのまま公開する。`tools/build_public.sh` が docs/course-*/ をコピーする。
 - ページの見た目は `tools/course_page.html`（データを埋め込むテンプレート）。
