@@ -1,13 +1,13 @@
 {
- "n_rides": 51,
- "n_seg": 3624,
- "coef_hw": -1.054,
- "se_hw": 0.082,
- "cse_hw": 0.178,
- "coef_gr": -1.182,
- "cse_gr": 0.092,
- "r2_within": 0.076,
- "ob_slope": -1.31,
+ "n_rides": 52,
+ "n_seg": 3658,
+ "coef_hw": -1.072,
+ "se_hw": 0.081,
+ "cse_hw": 0.175,
+ "coef_gr": -1.186,
+ "cse_gr": 0.091,
+ "r2_within": 0.077,
+ "ob_slope": -1.379,
  "phys_slope": -2.026,
- "v0_kmh": 21.915
+ "v0_kmh": 21.924
 }
